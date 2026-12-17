@@ -35,7 +35,7 @@ export interface Auditorium {
   id: string;
   cinemaId: string;
   name: string;
-  layout: 'tower' | 'eden' | 'small';
+  layout: 'tower' | 'eden' | 'small' | 'helios';
 }
 
 export interface Showtime {

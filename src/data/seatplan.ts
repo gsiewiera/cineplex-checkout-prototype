@@ -1,4 +1,5 @@
 import type { Auditorium, Showtime } from './catalog';
+import { buildHeliosPlan } from './helios';
 
 export type SeatArea = 'parkett' | 'loge';
 
@@ -25,7 +26,7 @@ interface LayoutDef {
   wheelchairInLastRow: number;
 }
 
-const layouts: Record<Auditorium['layout'], LayoutDef> = {
+const layouts: Record<Exclude<Auditorium['layout'], 'helios'>, LayoutDef> = {
   // Tower 6 as seen on the real site: 9 rows x 16, last row 18 seats, 2 wheelchair places.
   tower: {
     rows: [...Array(9).fill({ count: 16, offset: 2 }), { count: 18, offset: 0 }],
@@ -65,6 +66,7 @@ function hash(s: string): number {
 }
 
 export function buildSeatPlan(show: Showtime, auditorium: Auditorium, extraOccupied: string[] = []): SeatPlan {
+  if (auditorium.layout === 'helios') return buildHeliosPlan(show, extraOccupied);
   const def = layouts[auditorium.layout];
   const rnd = mulberry32(hash(show.id));
   const hour = Number(show.time.slice(0, 2));

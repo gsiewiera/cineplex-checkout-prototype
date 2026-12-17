@@ -11,6 +11,7 @@ import MyAccount, { MailPreview } from './pages/Account';
 import { Login, Register } from './pages/Auth';
 import './styles.css';
 import { PUBLIC_DEMO } from './brand';
+import { HELIOS, HELIOS_CITY, loadHelios, setDataSource, type DataSource } from './data/helios';
 
 // Optional: load the licensed Proxima Nova from an Adobe Fonts kit (set VITE_ADOBE_FONTS_KIT=xxxxxxx).
 const kit = import.meta.env.VITE_ADOBE_FONTS_KIT as string | undefined;
@@ -36,7 +37,29 @@ function freshStart() {
   window.location.href = `${import.meta.env.BASE_URL}aachen/programm`;
 }
 
-createRoot(document.getElementById('root')!).render(
+/** Switches between the demo catalogue and the read-only Helios data and starts afresh. */
+function switchData(mode: DataSource) {
+  setDataSource(mode);
+  freshStart();
+}
+
+const banner = PUBLIC_DEMO && (
+  <div className="demo-banner">
+    PROTOTYP LSI – keine echte Kinoseite. Es werden keine Zahlungen ausgeführt und keine Daten übertragen.
+    <span className="demo-src">
+      Daten:
+      <button className={HELIOS ? '' : 'on'} onClick={() => HELIOS && switchData('demo')}>Demo</button>
+      <button className={HELIOS ? 'on' : ''} onClick={() => !HELIOS && switchData('helios')}>Helios live (nur Lesen)</button>
+    </span>
+    <button className="demo-reset" onClick={freshStart}>↻ Neue Sitzung</button>
+  </div>
+);
+
+const root = createRoot(document.getElementById('root')!);
+
+function renderApp() {
+  root.render(
+
   <StrictMode>
     <StoreProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
@@ -54,12 +77,24 @@ createRoot(document.getElementById('root')!).render(
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
-      {PUBLIC_DEMO && (
-        <div className="demo-banner">
-          PROTOTYP LSI – keine echte Kinoseite. Es werden keine Zahlungen ausgeführt und keine Daten übertragen.
-          <button className="demo-reset" onClick={freshStart}>↻ Neue Sitzung</button>
-        </div>
-      )}
+      {banner}
     </StoreProvider>
   </StrictMode>,
 );
+}
+
+if (HELIOS) {
+  root.render(<div className="helios-loading">Helios-Programm ({HELIOS_CITY}) wird geladen …{banner}</div>);
+  loadHelios()
+    .then(renderApp)
+    .catch((e) => {
+      root.render(
+        <div className="helios-loading">
+          <p>Die Helios-Daten konnten nicht geladen werden ({String(e?.message ?? e)}).</p>
+          <button className="demo-reset" onClick={() => switchData('demo')}>Zurück zu den Demo-Daten</button>
+        </div>,
+      );
+    });
+} else {
+  renderApp();
+}

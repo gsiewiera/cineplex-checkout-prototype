@@ -3,10 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { IconAlarm, IconChevronLeft, IconClose, IconInfo, IconPin, IconSearch, IconUser, IconWarning, IconClock } from './Icons';
 import { useStore } from '../state/store';
 import { BRAND, PUBLIC_DEMO } from '../brand';
+import { HELIOS, HELIOS_CITY } from '../data/helios';
 
 export function Wordmark({ className = '' }: { className?: string }) {
   return <span className={`wordmark ${className}`}>{BRAND}</span>;
 }
+
 
 /** Public website header (yellow notice, red brand bar, main nav). */
 export function SiteHeader({ cityName, onCityClick }: { cityName: string; onCityClick: () => void }) {
@@ -16,10 +18,17 @@ export function SiteHeader({ cityName, onCityClick }: { cityName: string; onCity
       <div className="notice">
         <div className="wrap inner">
           <IconWarning />
-          <div>
-            <b>Das Programm aus Alsdorf wird jetzt auch in Aachen angezeigt!</b>
-            Um keine Fehlbuchungen vorzunehmen, achtet beim Buchen unbedingt auf den richtigen Kinostandort in der Vorstellungskachel!
-          </div>
+          {HELIOS ? (
+            <div>
+              <b>Testmodus: Programm und Saalbelegung live aus der Helios-API ({HELIOS_CITY}), nur Lesen.</b>
+              Preise, Snacks, Gutscheine und Zahlung bleiben simuliert. Es wird nichts bei Helios reserviert oder gebucht.
+            </div>
+          ) : (
+            <div>
+              <b>Das Programm aus Alsdorf wird jetzt auch in Aachen angezeigt!</b>
+              Um keine Fehlbuchungen vorzunehmen, achtet beim Buchen unbedingt auf den richtigen Kinostandort in der Vorstellungskachel!
+            </div>
+          )}
         </div>
       </div>
       <div className="brandbar">

@@ -9,6 +9,7 @@ import {
   WEEKDAYS_SHORT, formatDateShort, getAuditorium, getCinema, getFilm, getShowtime, parseIso, showtimes,
 } from '../data/catalog';
 import { buildSeatPlan, createsSingleGap, selectableSeatIds, type Seat } from '../data/seatplan';
+import { HELIOS, hasOccupancy, refreshOccupancy } from '../data/helios';
 import { TICKET_LABEL, euro, ticketPrice, useStore, type TicketType } from '../state/store';
 import { LOGE_SURCHARGE, findSeatUpgrade } from '../data/upsell';
 import { ComfortSeatArt, MiniSeatMap, UpsellModal } from '../components/Upsell';
@@ -90,13 +91,37 @@ export default function SeatSelection() {
     if (show) startBooking(show.id);
   }, [show, startBooking]);
 
+  // Helios mode: live seat occupancy (read-only), refreshed every 30 s.
+  const [occTick, setOccTick] = useState(0);
+  const [occError, setOccError] = useState(false);
+  useEffect(() => {
+    if (!HELIOS || !show) return;
+    let live = true;
+    const load = () => refreshOccupancy(show.cinemaId, show.id)
+      .then(() => live && setOccTick((t) => t + 1))
+      .catch(() => live && setOccError(true));
+    load();
+    const t = setInterval(load, 30000);
+    return () => { live = false; clearInterval(t); };
+  }, [show]);
+
   const auditorium = show ? getAuditorium(show.auditoriumId) : null;
   // seats sold in this prototype show up as occupied
   const soldHere = useMemo(() => orders.filter((o) => o.showId === showId).flatMap((o) => o.seats), [orders, showId]);
-  const plan = useMemo(() => (show && auditorium ? buildSeatPlan(show, auditorium, soldHere) : null), [show, auditorium, soldHere]);
+  const plan = useMemo(
+    () => (show && auditorium ? buildSeatPlan(show, auditorium, soldHere) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [show, auditorium, soldHere, occTick],
+  );
+
+  const [upgrade, setUpgrade] = useState<Seat[] | null>(null);
+  const [loginError, setLoginError] = useState(() => new URLSearchParams(location.search).has('anmeldefehler'));
 
   if (!show || !plan || !auditorium) {
     return <div className="co-main"><p>Vorstellung nicht gefunden.</p></div>;
+  }
+  if (HELIOS && !hasOccupancy(show.id)) {
+    return <div className="co-main"><p style={{ padding: 40 }}>{occError ? 'Die Saalbelegung konnte nicht von Helios geladen werden.' : 'Saalbelegung wird live von Helios geladen …'}</p></div>;
   }
   const film = getFilm(show.filmId);
   const cinema = getCinema(cinemaId || show.cinemaId);
@@ -114,8 +139,6 @@ export default function SeatSelection() {
 
   // Error state of the original when the login hand-over fails (e.g. a stale guest session).
   // Reproduced via ?anmeldefehler in the URL.
-  const [upgrade, setUpgrade] = useState<Seat[] | null>(null);
-  const [loginError, setLoginError] = useState(() => new URLSearchParams(location.search).has('anmeldefehler'));
 
   const goToShow = (id: string) => {
     store.cancelBooking();

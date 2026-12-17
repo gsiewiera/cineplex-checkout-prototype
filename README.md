@@ -94,3 +94,10 @@ Użyty voucher znika z konta; na stronie My Account jest przycisk „Prototyp: G
 Kliknięcie seansu w programie od razu proponuje logowanie (z opcją „Als Gast fortfahren”). W koszyku gościa nad danymi
 jest box „Du hast ein Kundenkonto? Anmelden”. Po zalogowaniu z koszyka pojawia się okno „Du bist angemeldet” z przeliczeniem:
 nowa suma (przykładowy Kundenpreis −1,00 € za bilet, `MEMBER_TICKET_DISCOUNT`), dostępne vouchery i punkty PLUS.
+
+## Tryb testowy: dane Helios (tylko odczyt)
+
+Na żółtym pasku jest przełącznik „Daten: Demo / Helios live (nur Lesen)” (lokalnie: `?daten=helios` / `?daten=demo`).
+W trybie Helios program (kina w Białymstoku, filmy, seanse na 7 dni), układy sal i zajętość miejsc
+(odświeżana co 30 s) przychodzą z publicznych GET-ów restapi.helios.pl (`src/data/helios.ts`). Nic nie jest wysyłane do Helios.
+Ceny, bar, vouchery i płatność zostają symulowane. Stan sprzed tej zmiany: gałąź `demo-before-helios`.
