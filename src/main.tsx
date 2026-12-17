@@ -21,6 +21,21 @@ if (kit) {
   document.head.appendChild(l);
 }
 
+/**
+ * Prototype only: starts the whole flow from scratch (logged out, no booking, no orders,
+ * vouchers and points back to the start). Registered accounts are kept so they can log in again.
+ */
+function freshStart() {
+  const KEY = 'kino-prototype-state-v1';
+  let users: unknown[] | undefined;
+  try { users = JSON.parse(localStorage.getItem(KEY) || '{}').users; } catch { /* ignore */ }
+  localStorage.removeItem(KEY);
+  if (users?.length) localStorage.setItem(KEY, JSON.stringify({ users, session: null, booking: null, orders: [], mails: [] }));
+  localStorage.removeItem('kino-prototype-wallet-v1');
+  sessionStorage.clear();
+  window.location.href = `${import.meta.env.BASE_URL}aachen/programm`;
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <StoreProvider>
@@ -40,7 +55,10 @@ createRoot(document.getElementById('root')!).render(
         </Routes>
       </BrowserRouter>
       {PUBLIC_DEMO && (
-        <div className="demo-banner">PROTOTYP LSI – keine echte Kinoseite. Es werden keine Zahlungen ausgeführt und keine Daten übertragen.</div>
+        <div className="demo-banner">
+          PROTOTYP LSI – keine echte Kinoseite. Es werden keine Zahlungen ausgeführt und keine Daten übertragen.
+          <button className="demo-reset" onClick={freshStart}>↻ Neue Sitzung</button>
+        </div>
       )}
     </StoreProvider>
   </StrictMode>,
