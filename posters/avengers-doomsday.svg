@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05120c"/><stop offset=".6" stop-color="#16362a"/><stop offset="1" stop-color="#030806"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#5dff9a" stop-opacity=".55"/><stop offset="1" stop-color="#5dff9a" stop-opacity="0"/></radialGradient>
+<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></linearGradient>
+</defs>
+<rect width="400" height="600" fill="url(#sky)"/><path d="M70 0 l-18 70 l16 -6 l-24 90" stroke="#7dffb0" stroke-width="2" fill="none" opacity=".5"/><path d="M330 0 l-18 70 l16 -6 l-24 90" stroke="#7dffb0" stroke-width="2" fill="none" opacity=".5"/>
+<circle cx="200" cy="230" r="170" fill="url(#glow)"/>
+<polygon points="200,105 308,168 308,292 200,355 92,292 92,168" fill="#14211c" stroke="#8fa69c" stroke-width="8"/>
+<polygon points="200,150 270,190 270,270 200,310 130,270 130,190" fill="none" stroke="#5dff9a" stroke-width="4" opacity=".8"/>
+<circle cx="200" cy="230" r="26" fill="#b9ffd0"/>
+<path d="M200 230 L315 220" stroke="#b9ffd0" stroke-width="1.2" opacity=".8"/><path d="M200 230 L296 278" stroke="#b9ffd0" stroke-width="2.9" opacity=".8"/><path d="M200 230 L256 332" stroke="#b9ffd0" stroke-width="3.0" opacity=".8"/><path d="M200 230 L216 369" stroke="#b9ffd0" stroke-width="1.6" opacity=".8"/><path d="M200 230 L149 313" stroke="#b9ffd0" stroke-width="1.6" opacity=".8"/><path d="M200 230 L84 285" stroke="#b9ffd0" stroke-width="2.2" opacity=".8"/><path d="M200 230 L74 250" stroke="#b9ffd0" stroke-width="2.1" opacity=".8"/><path d="M200 230 L119 183" stroke="#b9ffd0" stroke-width="1.4" opacity=".8"/><path d="M200 230 L115 142" stroke="#b9ffd0" stroke-width="1.6" opacity=".8"/><path d="M200 230 L197 113" stroke="#b9ffd0" stroke-width="1.6" opacity=".8"/><path d="M200 230 L247 106" stroke="#b9ffd0" stroke-width="1.5" opacity=".8"/><path d="M200 230 L296 153" stroke="#b9ffd0" stroke-width="2.8" opacity=".8"/>
+<rect x="0" y="380" width="400" height="220" fill="url(#ground)"/>
+<rect width="400" height="600" fill="url(#fade)"/>
+<text x="200" y="44" text-anchor="middle" font-family="'Figtree','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="4" fill="rgba(255,255,255,.85)">DAS ENDE BEGINNT</text>
+<text x="200" y="470.0" text-anchor="middle" font-family="'Figtree','Helvetica Neue',Arial,sans-serif" font-size="52" font-weight="800" letter-spacing="1" fill="#d8f5e4">AVENGERS:</text><text x="200" y="520.96" text-anchor="middle" font-family="'Figtree','Helvetica Neue',Arial,sans-serif" font-size="52" font-weight="800" letter-spacing="1" fill="#d8f5e4">DOOMSDAY</text>
+<text x="200" y="578" text-anchor="middle" font-family="'Figtree','Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="3" fill="rgba(255,255,255,.85)">AB 17. DEZEMBER IM KINO</text>
+</svg>

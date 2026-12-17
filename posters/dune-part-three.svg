@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<defs><linearGradient id="dsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1d0e"/><stop offset=".5" stop-color="#d98a42"/><stop offset="1" stop-color="#f3c27c"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></linearGradient>
+</defs>
+<rect width="400" height="600" fill="url(#dsky)"/>
+<circle cx="200" cy="250" r="110" fill="#ffe2a8"/>
+<circle cx="200" cy="250" r="160" fill="#ffd28a" opacity=".25"/>
+<path d="M0 330 Q100 290 210 330 T400 315 L400 600 L0 600Z" fill="#c9843f"/>
+<path d="M0 380 Q140 340 260 385 T400 370 L400 600 L0 600Z" fill="#a8622b"/>
+<path d="M0 440 Q120 410 230 445 T400 430 L400 600 L0 600Z" fill="#7a4220"/>
+<g fill="#2a160a"><path d="M150 428 l6 -34 h8 l6 34z"/><circle cx="160" cy="388" r="7"/><path d="M232 432 l5 -28 h7 l5 28z"/><circle cx="240" cy="398" r="6"/></g>
+<rect width="400" height="600" fill="url(#fade)"/>
+<text x="200" y="44" text-anchor="middle" font-family="'Figtree','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="4" fill="rgba(255,255,255,.85)">DIE WÜSTE ERINNERT SICH</text>
+<text x="200" y="470.0" text-anchor="middle" font-family="'Figtree','Helvetica Neue',Arial,sans-serif" font-size="50" font-weight="800" letter-spacing="1" fill="#fff4e0">DUNE</text><text x="200" y="519.0" text-anchor="middle" font-family="'Figtree','Helvetica Neue',Arial,sans-serif" font-size="50" font-weight="800" letter-spacing="1" fill="#fff4e0">PART THREE</text>
+<text x="200" y="578" text-anchor="middle" font-family="'Figtree','Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="3" fill="rgba(255,255,255,.85)">AB 17. DEZEMBER IM KINO</text>
+</svg>
