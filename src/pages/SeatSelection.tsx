@@ -10,6 +10,8 @@ import {
 } from '../data/catalog';
 import { buildSeatPlan, createsSingleGap, selectableSeatIds, type Seat } from '../data/seatplan';
 import { TICKET_LABEL, euro, ticketPrice, useStore, type TicketType } from '../state/store';
+import { LOGE_SURCHARGE, findSeatUpgrade } from '../data/upsell';
+import { ComfortSeatArt, MiniSeatMap, UpsellModal } from '../components/Upsell';
 
 // Original seat-plan units: 16 x 16 seat box, 16 horizontal / 20 vertical pitch, rendered at ~2.55x.
 const PITCH_X = 16;
@@ -112,6 +114,7 @@ export default function SeatSelection() {
 
   // Error state of the original when the login hand-over fails (e.g. a stale guest session).
   // Reproduced via ?anmeldefehler in the URL.
+  const [upgrade, setUpgrade] = useState<Seat[] | null>(null);
   const [loginError, setLoginError] = useState(() => new URLSearchParams(location.search).has('anmeldefehler'));
 
   const goToShow = (id: string) => {
@@ -151,6 +154,38 @@ export default function SeatSelection() {
   return (
     <CheckoutLayout cinemaName={cinema.name}>
       {toast && <Toast text={toast} onClose={() => setToast(null)} />}
+      {upgrade && (() => {
+        const seatsText = (list: Seat[]) => {
+          const nums = list.map((x) => x.number).sort((a, b) => a - b);
+          return `Reihe ${list[0].row}, ${nums.length > 1 ? `Plätze ${nums[0]}–${nums[nums.length - 1]}` : `Platz ${nums[0]}`}`;
+        };
+        const goOn = () => navigate(`/checkout/${show.cinemaId}/${show.id}/products`);
+        return (
+          <UpsellModal
+            art={<ComfortSeatArt />}
+            badge="UPGRADE"
+            title="Gönn dir die Loge!"
+            accept="Ja, in die Loge wechseln"
+            decline="Nein danke, meine Plätze behalten"
+            onAccept={() => { setSeats(upgrade.map((x) => x.id)); setUpgrade(null); goOn(); }}
+            onDecline={() => { setUpgrade(null); goOn(); }}
+          >
+            <p className="upsell-text">
+              Breite, gepolsterte Sessel, mehr Beinfreiheit und der perfekte Blick auf die Leinwand: In der Loge lehnst du dich
+              entspannt zurück und genießt den Film wie im eigenen Heimkino.{upgrade.length > 1 ? ' Für euch sind dort noch Plätze direkt nebeneinander frei.' : ' Dort ist noch ein Top-Platz für dich frei.'}
+            </p>
+            <div className="upsell-compare">
+              <div><span className="dot cur" /> Deine Auswahl<b>{seatsText(selSeats)} · Parkett</b></div>
+              <div><span className="dot prop" /> Unser Vorschlag<b>{seatsText(upgrade)} · Loge</b></div>
+            </div>
+            <MiniSeatMap plan={plan} current={selected} proposal={upgrade} />
+            <div className="upsell-price">
+              nur <b>+{euro(LOGE_SURCHARGE)}</b> pro Platz
+              {upgrade.length > 1 && <> · gesamt +{euro(LOGE_SURCHARGE * upgrade.length)}</>}
+            </div>
+          </UpsellModal>
+        );
+      })()}
       {loginError && (
         <div className="login-error">
           <div className="box">
@@ -263,7 +298,11 @@ export default function SeatSelection() {
           <button
             className="btn-primary"
             disabled={total === 0 && !busy}
-            onClick={() => navigate(`/checkout/${show.cinemaId}/${show.id}/products`)}
+            onClick={() => {
+              const offer = findSeatUpgrade(plan, selected);
+              if (offer) setUpgrade(offer);
+              else navigate(`/checkout/${show.cinemaId}/${show.id}/products`);
+            }}
           >
             Weiter {busy ? <IconSpinner size={14} /> : <IconChevronRight size={14} />}
           </button>

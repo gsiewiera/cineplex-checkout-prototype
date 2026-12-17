@@ -445,3 +445,32 @@ input { font-family: inherit; }
 .show-cell .top .daytag { flex: none; white-space: nowrap; }
 .poster .pimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .poster .badge, .poster .fav { z-index: 1; }
+
+/* ------------------------------------------------------------------ */
+/* Upsell pop-ups (prototype addition, styled in the checkout language) */
+/* ------------------------------------------------------------------ */
+.upsell-backdrop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); padding: 24px; }
+.upsell { position: relative; width: 960px; max-width: 100%; max-height: calc(100vh - 48px); overflow: auto; display: grid; grid-template-columns: 480px 1fr; background: var(--panel); border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,.6); animation: upsell-in .25s ease-out; }
+@keyframes upsell-in { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.upsell-art { background: #0b0c10; display: flex; }
+.upsell-art svg { display: block; }
+.upsell-x { position: absolute; top: 14px; right: 14px; color: #fff; z-index: 1; }
+.upsell-body { padding: 32px; display: flex; flex-direction: column; color: var(--t87); }
+.upsell-badge { align-self: flex-start; background: #fffc00; color: #000; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; padding: 3px 8px; margin-bottom: 14px; }
+.upsell-body h2 { margin: 0 0 12px; font-size: 26px; line-height: 30px; font-weight: 800; color: #fff; }
+.upsell-text { margin: 0 0 18px; font-size: 16px; line-height: 22px; }
+.upsell-compare { display: grid; gap: 8px; margin-bottom: 14px; font-size: 14px; }
+.upsell-compare > div { display: grid; grid-template-columns: 14px 120px 1fr; align-items: center; gap: 8px; color: var(--t60); }
+.upsell-compare b { color: #fff; font-weight: 700; }
+.upsell-compare .dot { width: 12px; height: 12px; border-radius: 3px; }
+.upsell-compare .dot.cur { background: #4fbb6e; }
+.upsell-compare .dot.prop { background: #3ccfef; outline: 1.5px solid #fff; }
+.mini-map { width: 100%; max-height: 150px; margin-bottom: 14px; }
+.upsell-price { font-size: 16px; margin-bottom: 22px; }
+.upsell-price b { color: #fff; font-size: 22px; font-weight: 800; }
+.upsell-product { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0; margin-bottom: 24px; font-size: 16px; color: #fff; }
+.upsell-product b { font-size: 22px; font-weight: 800; }
+.upsell-accept { margin-top: auto; gap: 8px; }
+.upsell-decline { margin-top: 14px; font-size: 14px; font-weight: 700; color: var(--t60); text-decoration: underline; }
+.upsell-decline:hover { color: #fff; }
+@media (max-width: 900px) { .upsell { grid-template-columns: 1fr; } }

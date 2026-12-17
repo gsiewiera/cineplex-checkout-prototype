@@ -74,3 +74,9 @@ Przebudowanie:
 VITE_PUBLIC_DEMO=1 VITE_BASE=/cineplex-checkout-prototype/ npx vite build --outDir /tmp/pages-dist --emptyOutDir
 cp /tmp/pages-dist/index.html /tmp/pages-dist/404.html && touch /tmp/pages-dist/.nojekyll
 ```
+
+## Upsell (dodatek prototypu, nie ma go na cineplex.de)
+
+- **Miejsca:** po „Weiter” na planie sali, jeśli wybrane miejsca są w Parkett, a w Loge jest wolny blok tylu miejsc obok siebie (bez łamania reguły pojedynczych luk), pojawia się pop-up „Gönn dir die Loge!” z ilustracją, miniplanem sali (obecne vs proponowane) i dopłatą +1,50 €/miejsce. „Ja” podmienia miejsca, „Nein” zostawia; w obu przypadkach przejście do Snacks. Logika: `src/data/upsell.ts` (`findSeatUpgrade`).
+- **F&B:** po „Weiter” na Snacks: popcorn/nachos bez napoju → Coca-Cola 0,5l; napój bez przekąski → Popcorn süß normal. „Ja” dodaje produkt do koszyka; w obu przypadkach przejście do Bestellübersicht (`findFnbOffer`).
+- Ilustracje są własne (SVG w `src/components/Upsell.tsx`).

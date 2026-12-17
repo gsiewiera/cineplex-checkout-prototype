@@ -9,6 +9,8 @@ import { getCinema, getShowtime } from '../data/catalog';
 import { categories, minPrice, products, type Product } from '../data/products';
 import { TICKET_LABEL, euro, ticketPrice, useStore, type TicketType } from '../state/store';
 import { useBookingGuard, useSeatInfo } from './guards';
+import { findFnbOffer, type FnbOffer } from '../data/upsell';
+import { ComboArt, UpsellModal } from '../components/Upsell';
 
 type Wizard =
   | { kind: 'menu'; product: Product; step: number; picks: { id: string; name: string; kind: string }[] }
@@ -20,6 +22,7 @@ export default function Products() {
   const { booking, addItem } = useStore();
   const ok = useBookingGuard(showId);
   const [wizard, setWizard] = useState<Wizard | null>(null);
+  const [offer, setOffer] = useState<FnbOffer | null>(null);
   const [activeCat, setActiveCat] = useState(categories[0].id);
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -96,8 +99,29 @@ export default function Products() {
         </div>
         <CartPanel
           cta={booking.items.length ? 'Weiter' : 'Weiter ohne Snacks und Getränke'}
-          onNext={() => navigate(`/checkout/${show.cinemaId}/${show.id}/cart`)}
+          onNext={() => {
+            const o = findFnbOffer(booking.items);
+            if (o) setOffer(o);
+            else navigate(`/checkout/${show.cinemaId}/${show.id}/cart`);
+          }}
         />
+        {offer && (
+          <UpsellModal
+            art={<ComboArt focus={offer.art} />}
+            badge="PERFEKTE KOMBI"
+            title={offer.headline}
+            accept={`Ja, ${offer.label} hinzufügen`}
+            decline="Nein danke, weiter zur Bestellung"
+            onAccept={() => { addItem(offer.item); setOffer(null); navigate(`/checkout/${show.cinemaId}/${show.id}/cart`); }}
+            onDecline={() => { setOffer(null); navigate(`/checkout/${show.cinemaId}/${show.id}/cart`); }}
+          >
+            <p className="upsell-text">{offer.text}</p>
+            <div className="upsell-product">
+              <span>{offer.label}</span>
+              <b>{euro(offer.item.unitPrice)}</b>
+            </div>
+          </UpsellModal>
+        )}
       </div>
     </CheckoutLayout>
   );
@@ -218,7 +242,7 @@ export function CartPanel({ cta, onNext, editable = true }: { cta: string; onNex
         className="btn-primary"
         onClick={() => {
           setBusy(true);
-          setTimeout(onNext, 600);
+          setTimeout(() => { setBusy(false); onNext(); }, 600);
         }}
       >
         {cta} {busy ? <IconSpinner size={14} /> : <IconChevronRight size={14} />}
