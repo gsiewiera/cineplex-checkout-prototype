@@ -99,24 +99,37 @@ export function buildSeatPlan(show: Showtime, auditorium: Auditorium, extraOccup
 }
 
 /**
- * Rule from the original: "Es dürfen keine Einzelplatz-Lücken entstehen".
- * Returns true if the proposed selection leaves a single free seat isolated
- * between blocked seats (occupied, selected or the row end) in any affected row.
+ * "Es dürfen keine Einzelplatz-Lücken entstehen" as cineplex.de applies it (checked on the
+ * real site, Dec 2026): in every free run of seats that holds the selection, leaving exactly
+ * one free seat on either side is refused only when it is avoidable, i.e. when the same
+ * number of seats could be placed in that run without leaving a single seat. So two free
+ * seats next to each other (row end or between taken seats) can always be picked one after
+ * the other, and a single seat left over in a run of k+1 is fine.
  */
 export function createsSingleGap(plan: SeatPlan, selected: string[]): boolean {
   const rows = new Set(plan.seats.filter((s) => selected.includes(s.id)).map((s) => s.row));
+  const open = (s: Seat) => !s.occupied && !s.wheelchair;
   for (const row of rows) {
     const rowSeats = plan.seats.filter((s) => s.row === row).sort((a, b) => a.col - b.col);
-    const free = (s: Seat | undefined) => !!s && !s.occupied && !selected.includes(s.id) && !s.wheelchair;
-    for (let i = 0; i < rowSeats.length; i++) {
-      const s = rowSeats[i];
-      if (!free(s)) continue;
-      const left = rowSeats[i - 1];
-      const right = rowSeats[i + 1];
-      const leftBlocked = !left || !free(left);
-      const rightBlocked = !right || !free(right);
-      const touchesSelection = (left && selected.includes(left.id)) || (right && selected.includes(right.id));
-      if (leftBlocked && rightBlocked && touchesSelection) return true;
+    let i = 0;
+    while (i < rowSeats.length) {
+      if (!open(rowSeats[i])) { i++; continue; }
+      let j = i;
+      while (j + 1 < rowSeats.length && open(rowSeats[j + 1]) && rowSeats[j + 1].col - rowSeats[j].col === 1) j++;
+      const run = rowSeats.slice(i, j + 1);
+      const idx = run.map((s, n) => (selected.includes(s.id) ? n : -1)).filter((n) => n >= 0);
+      if (idx.length > 0) {
+        const n = run.length;
+        const k = idx.length;
+        const left = idx[0];
+        const right = n - 1 - idx[idx.length - 1];
+        if (left === 1 || right === 1) {
+          let avoidable = false;
+          for (let l = 0; l <= n - k; l++) if (l !== 1 && n - k - l !== 1) { avoidable = true; break; }
+          if (avoidable) return true;
+        }
+      }
+      i = j + 1;
     }
   }
   return false;

@@ -133,12 +133,17 @@ export default function SeatSelection() {
     if (selected.includes(seat.id)) {
       next = selected.filter((id) => id !== seat.id);
     } else {
-      if (selectable && !selectable.has(seat.id)) return;
+      if (selectable && !selectable.has(seat.id)) {
+        setToast('Die Platzauswahl darf nur aus nebeneinanderliegenden Plätzen bestehen');
+        return;
+      }
       next = [...selected, seat.id];
+      // Like the original: refused on click, but only when the single gap is avoidable.
+      if (createsSingleGap(plan, next)) {
+        setToast('Es dürfen keine Einzelplatz-Lücken entstehen');
+        return;
+      }
     }
-    // The single-gap rule is checked for the final selection on "Weiter", so that two free
-    // seats next to each other (at the row end or between taken seats) can always be picked
-    // one after the other.
     // short "reserving" state like the original
     setDimAll(true);
     setBusy(true);
