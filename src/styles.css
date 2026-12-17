@@ -291,13 +291,10 @@ input { font-family: inherit; }
 .card-fields .field.full { grid-column: 1 / -1; }
 .card-fields .field input { height: 52px; border-radius: 26px; }
 .sep { border-top: 1px solid var(--line); margin: 20px 0 28px; }
-.agb { display: flex; gap: 12px; align-items: center; font-size: 14px; line-height: 16.8px; color: var(--t87); }
+.agb { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 24px; font-size: 14px; line-height: 16.8px; color: var(--t87); }
 .agb input { width: 14px; height: 14px; margin: 0; accent-color: var(--blue); }
 .agb b { font-weight: 700; }
-.order-btn { margin-top: auto; padding-top: 56px; }
-.user-box { font-size: 16px; color: var(--t87); line-height: 1.5; margin-bottom: 20px; }
-.user-box b { font-weight: 700; }
-.user-box a { color: #4ea8ff; font-size: 14px; }
+.order-btn { margin-top: auto; padding-top: 32px; }
 
 /* ================================================================== */
 /* Auth (sizes from screenshot, page did not expose computed styles)   */
@@ -333,15 +330,35 @@ input { font-family: inherit; }
 .psp button { margin-top: 26px; width: 100%; height: 46px; border-radius: 8px; background: #111827; color: #fff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .psp .cancel { background: transparent; color: #6b7280; margin-top: 10px; height: 32px; font-weight: 600; }
 
-.account { max-width: 1400px; margin: 0 auto; padding: 30px 20px 80px; }
-.account h1 { font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: .18px; color: var(--t87); margin: 10px 0 24px; }
-.success { background: #1e3b28; border: 1px solid var(--green); color: #d7f5df; border-radius: 6px; padding: 16px 20px; margin-bottom: 26px; display: flex; gap: 12px; align-items: flex-start; font-size: 16px; }
+.acc-page { background: #212226; min-height: 100vh; }
+.account { max-width: 1400px; margin: 0 auto; padding: 40px 0 80px; color: #fff; }
+.success { background: #1e3b28; border: 1px solid var(--green); color: #d7f5df; border-radius: 16px; padding: 16px 20px; margin-bottom: 32px; display: flex; gap: 12px; align-items: flex-start; font-size: 16px; }
 .success b { color: #fff; }
-.acc-grid { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
-.acc-nav { background: var(--panel); border-radius: 6px; padding: 20px; display: flex; flex-direction: column; gap: 4px; height: fit-content; }
-.acc-nav a, .acc-nav button, .acc-nav span { padding: 10px 12px; border-radius: 6px; font-size: 16px; font-weight: 700; color: #fff; text-align: left; }
-.acc-nav .on { background: var(--blue); }
-.order-card { background: var(--panel); border-radius: 6px; padding: 24px 32px; margin-bottom: 16px; display: grid; grid-template-columns: 1fr 140px; gap: 20px; }
+.acc-top { display: grid; grid-template-columns: 686px 569px; justify-content: space-between; align-items: start; }
+.acc-welcome { background: #000; border-radius: 32px; padding: 32px; min-height: 434px; font-size: 16px; line-height: 20px; }
+.acc-welcome h3 { margin: 0 0 8px; font-size: 18px; line-height: 18px; font-weight: 800; }
+.acc-welcome p { margin: 0 0 16px; }
+.acc-welcome b { font-weight: 700; }
+.acc-welcome h4 { margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 800; display: flex; gap: 8px; align-items: center; }
+.acc-next { display: flex; justify-content: space-between; gap: 16px; align-items: center; background: #212226; border-radius: 16px; padding: 16px 24px; margin-top: 12px; }
+.acc-next .qr { background: #fff; border-radius: 4px; padding: 6px; }
+.acc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 456px; height: 32px; margin-top: 12px; background: #007aca; color: #fff; border-radius: 1600px; font-size: 14px; font-weight: 700; }
+.acc-logout { width: 100%; height: 40px; margin: 16px 0; }
+.acc-nav { border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.acc-nav a, .acc-nav span { height: 56px; padding: 16px 24px; display: flex; gap: 8px; align-items: center; font-size: 18px; font-weight: 700; color: #fff; background: rgba(0,0,0,.24); }
+.acc-nav > :nth-child(2) { background: rgba(0,0,0,.36); }
+.acc-nav > :nth-child(3) { background: rgba(0,0,0,.48); }
+.acc-plus { width: 480px; min-height: 194px; border-radius: 16px; padding: 16px; display: flex; gap: 16px; align-items: center; color: #000; background: linear-gradient(46deg, rgb(251, 191, 36) 3.62%, rgb(255, 235, 60) 97.37%); font-size: 16px; line-height: 18px; }
+.acc-plus .logo { width: 40px; height: 40px; border: 3px solid #000; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 22px; flex: none; }
+.acc-plus h2 { margin: 0 0 12px; font-size: 18px; line-height: 20px; font-weight: 800; }
+.acc-plus p { margin: 0 0 16px; }
+.acc-plus .more { display: flex; align-items: center; width: 100%; max-width: 376px; height: 30px; padding: 0 8px; border: 1px solid #000; border-radius: 16px; font-size: 16px; }
+.acc-section { margin-top: 64px; font-size: 16px; line-height: 20px; }
+.acc-section h2 { margin: 0 0 24px; font-size: 30px; line-height: 38px; font-weight: 800; }
+.acc-section p { margin: 0 0 20px; }
+.acc-heart { width: 58px; height: 58px; border-radius: 50%; background: #8b8b8b; display: grid; place-items: center; color: #e2001a; }
+.acc-heart svg { fill: currentColor; }
+.order-card { background: #000; border-radius: 32px; padding: 24px 32px; margin-bottom: 16px; display: grid; grid-template-columns: 1fr 140px; gap: 20px; }
 .order-card h3 { margin: 0 0 8px; font-size: 22px; line-height: 26.4px; font-weight: 700; color: var(--t87); }
 .order-card .facts { font-size: 14px; line-height: 1.6; color: var(--t87); }
 .order-card .facts b { color: #fff; font-weight: 700; }
@@ -354,3 +371,11 @@ input { font-family: inherit; }
 .mail-meta { background: #fff; border-radius: 8px 8px 0 0; padding: 16px 22px; font-size: 13px; border-bottom: 1px solid #ddd; }
 .mail-meta .mock { float: right; font-size: 11px; background: #fff6d6; border: 1px solid #f0dc8e; color: #8a6d00; padding: 2px 8px; border-radius: 4px; }
 .mail-body { background: #fff; padding: 0 0 30px; border-radius: 0 0 8px 8px; }
+
+/* "Die Anmeldung ist fehlgeschlagen." modal on the seat plan */
+.login-error { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; backdrop-filter: blur(6px); background: rgba(0,0,0,.4); }
+.login-error .box { background: var(--panel); border-radius: 6px; padding: 32px; width: 520px; text-align: center; }
+.login-error p { margin: 0 0 24px; font-size: 18px; font-weight: 600; color: var(--t87); }
+.login-error .btns { display: flex; gap: 16px; }
+.login-error button { flex: 1; height: 32px; border-radius: 16px; background: var(--blue); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .48px; text-transform: uppercase; }
+.login-error button.grey { background: #6b6b6b; }

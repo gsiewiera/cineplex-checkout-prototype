@@ -110,6 +110,10 @@ export default function SeatSelection() {
   const dates = Array.from(new Set(sameFilm.map((s) => s.date))).sort();
   const times = sameFilm.filter((s) => s.date === show.date).sort((a, b) => a.time.localeCompare(b.time));
 
+  // Error state of the original when the login hand-over fails (e.g. a stale guest session).
+  // Reproduced via ?anmeldefehler in the URL.
+  const [loginError, setLoginError] = useState(() => new URLSearchParams(location.search).has('anmeldefehler'));
+
   const goToShow = (id: string) => {
     store.cancelBooking();
     navigate(`/checkout/${show.cinemaId}/${id}`);
@@ -147,6 +151,17 @@ export default function SeatSelection() {
   return (
     <CheckoutLayout cinemaName={cinema.name}>
       {toast && <Toast text={toast} onClose={() => setToast(null)} />}
+      {loginError && (
+        <div className="login-error">
+          <div className="box">
+            <p>Die Anmeldung ist fehlgeschlagen.</p>
+            <div className="btns">
+              <button className="grey" onClick={() => { store.cancelBooking(); navigate('/aachen/programm'); }}>Buchung verlassen</button>
+              <button onClick={() => { setSeats([]); setLoginError(false); navigate(location.pathname, { replace: true }); }}>Plätze neu wählen</button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="co-grid">
         <div>
           <div className="film-head">

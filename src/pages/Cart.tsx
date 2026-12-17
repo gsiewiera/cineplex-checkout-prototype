@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '../components/Layout';
 import { IconBag, IconCamera, IconChevronRight, IconFilm, IconSpinner, IconTicket, IconUserOutline } from '../components/Icons';
 import { formatDateLong, getAuditorium, getCinema, getFilm } from '../data/catalog';
@@ -16,7 +16,7 @@ const emailOk = (s: string) => /^\S+@\S+\.\S+$/.test(s);
 export default function Cart() {
   const { showId = '' } = useParams();
   const navigate = useNavigate();
-  const { booking, session, currentUser, logout } = useStore();
+  const { booking, session, currentUser } = useStore();
   const ok = useBookingGuard(showId);
   const info = useSeatInfo();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', email2: '' });
@@ -24,6 +24,7 @@ export default function Cart() {
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [card, setCard] = useState({ number: '', holder: '', exp: '', cvc: '' });
   const [agb, setAgb] = useState(false);
+  const [newsletter, setNewsletter] = useState(false);
   const [voucher, setVoucher] = useState('');
   const [voucherMsg, setVoucherMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,7 +81,7 @@ export default function Cart() {
       <div className="co-grid">
         <div className="summary">
           <section className="meta-small">
-            <div><IconUserOutline /> {isGuest ? 'Gast' : `${currentUser!.firstName} ${currentUser!.lastName}`}</div>
+            <div><IconUserOutline /> {isGuest ? 'Gast' : `Eingeloggt als: ${currentUser!.email}`}</div>
             <div><IconFilm /> Film FSK Info: fsk.de/Kinostarts</div>
           </section>
           <section>
@@ -164,14 +165,7 @@ export default function Cart() {
               {input('email', 'E-Mail-Adresse', 'email')}
               {input('email2', 'E-Mail-Adresse Wiederholung', 'email')}
             </>
-          ) : (
-            <div className="user-box">
-              <h3>Angemeldet als</h3>
-              <b>{currentUser!.firstName} {currentUser!.lastName}</b><br />
-              {currentUser!.email}<br />
-              <Link to="/auth" state={{ returnTo: `/checkout/${show.cinemaId}/${show.id}/cart` }} onClick={() => logout()}>Nicht du? Abmelden</Link>
-            </div>
-          )}
+          ) : null}
 
           <h3 style={{ marginTop: 10, marginBottom: 12 }}>Zahlungsmittel wählen</h3>
           <label className="pay-option">
@@ -200,6 +194,12 @@ export default function Cart() {
             <span className="logos paylogos" style={{ margin: 0 }}><span className="pp" style={{ fontSize: 12 }}>PayPal</span></span>
           </label>
           <div className="sep" />
+          {!isGuest && (
+            <label className="agb">
+              <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} />
+              <span>Ich interessiere mich für das Programm sowie für weitere Empfehlungen zu Filmen, Stars oder Genres. Diese Informationen kann ich jederzeit abbestellen.</span>
+            </label>
+          )}
           <label className="agb">
             <input type="checkbox" checked={agb} onChange={(e) => setAgb(e.target.checked)} />
             <span>Ich stimme den <b>AGB Online-Ticketkauf</b> zu.</span>

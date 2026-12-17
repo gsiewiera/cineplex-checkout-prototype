@@ -122,3 +122,9 @@ export const IconApple = ({ size = 16 }: P) => (
 export const IconSpinner = ({ size = 16 }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" className="spin" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M12 3a9 9 0 1 1-9 9" /></svg>
 );
+export const IconMail = ({ size = 18, ...p }: P) => (
+  <svg {...base(size, p)}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+);
+export const IconLogout = ({ size = 16, ...p }: P) => (
+  <svg {...base(size, p)}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M10 12h8M15 9l3 3-3 3M10 3v4M10 17v4" /></svg>
+);

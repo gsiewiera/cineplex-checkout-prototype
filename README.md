@@ -56,3 +56,11 @@ src/
   components/ layout (site header, checkout header/footer, toast), icons, generated artwork
   pages/      Programm, SeatSelection, Auth, Products, Cart, Payment, Account (+ MailPreview)
 ```
+
+## Przebieg zalogowanego użytkownika (zbadany 17.12.2026)
+
+- Podsumowanie (Bestellübersicht): zamiast „Gast” jest „Eingeloggt als: <e-mail>”, brak formularza gościa.
+- Nad zgodą AGB dochodzi opcjonalny checkbox newslettera („Ich interessiere mich für das Programm …”). Do zamówienia wystarczą metoda płatności i AGB.
+- Baner PLUS: konto bez PLUS widzi ten sam tekst co gość; członek PLUS (konto demo) widzi punkty.
+- My Account odwzorowuje stronę MEIN CINEPLEX: karta powitalna (Hallo <login>!), „Deine nächste Vorstellung”, menu Buchungshistorie / Newsletter / Accountinformationen, przycisk AUSLOGGEN, karta PLUS, Merkliste.
+- Stan błędu „Die Anmeldung ist fehlgeschlagen.” (konflikt starej sesji gościa z logowaniem): podgląd przez `?anmeldefehler` w adresie planu sali.

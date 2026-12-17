@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { SiteHeader } from '../components/Layout';
 import { FakeQr } from '../components/Art';
-import { IconCheck } from '../components/Icons';
+import { IconCheck, IconHeart, IconLogout, IconMail, IconTicket, IconUser } from '../components/Icons';
 import { formatDateLong, getAuditorium, getCinema, getFilm, getShowtime } from '../data/catalog';
 import { TICKET_LABEL, euro, useStore, type Order } from '../state/store';
 
@@ -39,61 +39,112 @@ function OrderCard({ o }: { o: Order }) {
   );
 }
 
+function PlusCard({ points }: { points?: number }) {
+  return (
+    <div className="acc-plus">
+      <div className="logo">P</div>
+      <div>
+        <h2>Cineplex PLUS Bonusprogramm</h2>
+        {points !== undefined ? (
+          <p>Du bist Cineplex PLUS Mitglied. Dein aktueller Punktestand: {points} Punkte.</p>
+        ) : (
+          <p>Du nimmst noch nicht am Cineplex PLUS Bonusprogramm teil. Melde dich in der Cineplex App an, um alle Vorteile zu nutzen und tolle Belohnungen zu erhalten!</p>
+        )}
+        <span className="more">MEHR INFOS</span>
+      </div>
+    </div>
+  );
+}
+
 export default function MyAccount() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { orders, session, currentUser, logout } = useStore();
+  const { orders, currentUser, logout } = useStore();
   const newId = params.get('order');
   const newOrder = orders.find((o) => o.id === newId);
 
   const mine = currentUser ? orders.filter((o) => o.customer.email === currentUser.email) : newOrder ? [newOrder] : [];
+  const next = mine
+    .map((o) => ({ o, show: getShowtime(o.showId) }))
+    .filter((x) => x.show)
+    .sort((a, b) => `${a.show!.date} ${a.show!.time}`.localeCompare(`${b.show!.date} ${b.show!.time}`))[0];
+
+  const successBanner = newOrder && (
+    <div className="success">
+      <IconCheck size={18} />
+      <div>
+        <b>Vielen Dank für Deine Bestellung!</b><br />
+        Deine Buchungsbestätigung mit den Tickets wurde an <b>{newOrder.customer.email}</b> gesendet.
+        {' '}<Link to={`/mail/${newOrder.id}`} style={{ textDecoration: 'underline' }}>E-Mail ansehen</Link>
+      </div>
+    </div>
+  );
 
   return (
-    <>
+    <div className="acc-page">
       <SiteHeader cityName="Aachen" onCityClick={() => navigate('/aachen/programm')} />
       <div className="account">
-        <h1>Mein Konto</h1>
-        {newOrder && (
-          <div className="success">
-            <IconCheck size={18} />
-            <div>
-              <b>Vielen Dank für Deine Bestellung!</b><br />
-              Deine Buchungsbestätigung mit den Tickets wurde an <b>{newOrder.customer.email}</b> gesendet.
-              {' '}<Link to={`/mail/${newOrder.id}`} style={{ textDecoration: 'underline' }}>E-Mail ansehen</Link>
+        {successBanner}
+        {currentUser ? (
+          <>
+            <div className="acc-top">
+              <div className="acc-welcome">
+                <h3>Hallo {currentUser.email.split('@')[0]}!</h3>
+                <p>Willkommen in deinem Login-Bereich von <b>MEIN CINEPLEX Account</b>. Hier findest du alles rund um deinen Account und kannst deine Daten verwalten.</p>
+                <h4><IconTicket size={20} /> Deine nächste Vorstellung</h4>
+                {next ? (
+                  <div className="acc-next">
+                    <div>
+                      <b>{getFilm(next.show!.filmId).title} ({next.show!.format})</b><br />
+                      {formatDateLong(next.show!.date)}, {next.show!.time} Uhr<br />
+                      {getCinema(next.show!.cinemaId).name} · Saal {getAuditorium(next.show!.auditoriumId).name}<br />
+                      {seatText(next.o)}
+                    </div>
+                    <div className="qr"><FakeQr value={next.o.bookingNumber} size={96} /></div>
+                  </div>
+                ) : (
+                  <>
+                    <p>Du hast aktuell keine Vorstellung gebucht, aber wir sind sehr sicher, dass du in unserem Programm fündig wirst.</p>
+                    <Link className="acc-btn" to="/aachen/programm">JETZT PROGRAMM ANSCHAUEN</Link>
+                  </>
+                )}
+              </div>
+              <div className="acc-side">
+                <nav className="acc-nav">
+                  <a href="#historie"><IconTicket size={20} /> Buchungshistorie</a>
+                  <span><IconMail size={20} /> Newsletter</span>
+                  <span><IconUser size={20} /> Accountinformationen</span>
+                </nav>
+                <button className="acc-btn acc-logout" onClick={() => { logout(); navigate('/aachen/programm'); }}>AUSLOGGEN <IconLogout size={16} /></button>
+                <PlusCard points={currentUser.plusMember ? currentUser.plusPoints : undefined} />
+              </div>
             </div>
-          </div>
-        )}
-        {!session && !newOrder ? (
-          <div className="panel" style={{ minHeight: 0, maxWidth: 460, position: 'static' }}>
-            <h2>Anmelden</h2>
-            <p className="hint" style={{ marginBottom: 20 }}>Melde dich an, um Deine Buchungen zu sehen.</p>
-            <Link className="btn-primary" to="/auth" state={{ returnTo: '/my-account' }}>Anmelden</Link>
-          </div>
+            <section className="acc-section" id="historie">
+              <h2>Buchungshistorie</h2>
+              {mine.length === 0 ? <p>Du hast noch keine Buchungen.</p> : mine.map((o) => <OrderCard key={o.id} o={o} />)}
+            </section>
+            <section className="acc-section">
+              <h2>Deine Merkliste</h2>
+              <p>Hier findest du deine gemerkten Filme.</p>
+              <p>Vergib ein rotes Herz auf dem Filmplakat und deine Lieblingsfilme sind hier für dich hinterlegt.</p>
+              <div className="acc-heart"><IconHeart size={28} /></div>
+            </section>
+          </>
+        ) : newOrder ? (
+          <section className="acc-section">
+            <h2>Deine Buchung</h2>
+            <p style={{ marginBottom: 16 }}>Du hast als Gast gebucht. Lege ein Konto an, um Deine Buchungen hier zu verwalten.</p>
+            <OrderCard o={newOrder} />
+          </section>
         ) : (
-          <div className="acc-grid">
-            <nav className="acc-nav">
-              <span className="on">Meine Buchungen</span>
-              <span style={{ opacity: .6 }}>Persönliche Daten</span>
-              <span style={{ opacity: .6 }}>Cineplex PLUS{currentUser?.plusMember ? ` · ${currentUser.plusPoints} Punkte` : ''}</span>
-              <Link to="/">Zum Programm</Link>
-              {session && <button onClick={() => { logout(); navigate('/'); }}>Abmelden</button>}
-            </nav>
-            <div>
-              {currentUser && (
-                <div className="kv" style={{ marginBottom: 20 }}>
-                  <span>Name</span><b>{currentUser.firstName} {currentUser.lastName}</b>
-                  <span>E-Mail</span><span>{currentUser.email}</span>
-                </div>
-              )}
-              {!currentUser && newOrder && (
-                <p className="hint" style={{ marginBottom: 16 }}>Du hast als Gast gebucht. Lege ein Konto an, um Deine Buchungen hier zu verwalten.</p>
-              )}
-              {mine.length === 0 ? <p className="hint">Noch keine Buchungen.</p> : mine.map((o) => <OrderCard key={o.id} o={o} />)}
-            </div>
+          <div className="acc-welcome" style={{ maxWidth: 686 }}>
+            <h3>Anmelden</h3>
+            <p>Melde dich an, um Deine Buchungen zu sehen.</p>
+            <Link className="acc-btn" to="/auth" state={{ returnTo: '/my-account' }}>ANMELDEN</Link>
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }
 
