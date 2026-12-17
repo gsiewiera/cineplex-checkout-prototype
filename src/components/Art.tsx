@@ -6,8 +6,9 @@ export function Poster({ film, children }: { film: Film; children?: React.ReactN
   const [a, b] = film.poster;
   return (
     <div className="poster" style={{ background: `radial-gradient(120% 80% at 60% 30%, ${b} 0%, ${a} 60%, #050505 100%)` }}>
+      {film.posterUrl && <img className="pimg" src={`${import.meta.env.BASE_URL}${film.posterUrl}`} alt={film.title} loading="lazy" />}
       {children}
-      <div className="ptitle">{film.title}</div>
+      {!film.posterUrl && <div className="ptitle">{film.title}</div>}
     </div>
   );
 }

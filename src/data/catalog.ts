@@ -25,6 +25,8 @@ export interface Film {
   badge?: 'NEU' | 'VVK';
   /** Programme properties used by the filter (Kinderfilm, Familienkino, ...). */
   tags?: string[];
+  /** Optional poster image in public/, e.g. 'posters/avengers-doomsday.jpg'. */
+  posterUrl?: string;
   /** Two colours used for the generated poster placeholder. */
   poster: [string, string];
 }

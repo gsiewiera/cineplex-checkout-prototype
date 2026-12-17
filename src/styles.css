@@ -443,3 +443,5 @@ input { font-family: inherit; }
 .cat-nav.next { right: -28px; }
 .cat-nav.prev { left: -28px; }
 .show-cell .top .daytag { flex: none; white-space: nowrap; }
+.poster .pimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.poster .badge, .poster .fav { z-index: 1; }
