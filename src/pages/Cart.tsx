@@ -159,7 +159,6 @@ export default function Cart() {
                             <span className="mv-body">
                               <b>{v.title}</b>
                               <span>{v.description}</span>
-                              <small>{v.source} · gültig bis {v.validUntil.split('-').reverse().join('.')} · {v.code}</small>
                             </span>
                             <span className="mv-state">{on ? <><IconCheck size={14} /> Eingelöst</> : 'Einlösen'}</span>
                           </button>
