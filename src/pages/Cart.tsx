@@ -5,6 +5,7 @@ import { IconBag, IconCamera, IconChevronRight, IconFilm, IconSpinner, IconTicke
 import { formatDateLong, getAuditorium, getCinema, getFilm } from '../data/catalog';
 import { TICKET_LABEL, euro, ticketPrice, useStore, type PaymentMethod, type TicketType } from '../state/store';
 import { useBookingGuard, useSeatInfo } from './guards';
+import { BRAND, PUBLIC_DEMO, TEST_CARD } from '../brand';
 
 export interface PendingPayment {
   method: PaymentMethod;
@@ -45,7 +46,7 @@ export default function Cart() {
   const customerOk = !isGuest || Object.values(errors).every((e) => !e);
   const cardOk =
     method !== 'kreditkarte' ||
-    (card.number.replace(/\s/g, '').length >= 15 && card.holder.trim().length > 1 && /^\d{2}\/\d{2}$/.test(card.exp) && /^\d{3,4}$/.test(card.cvc));
+    ((PUBLIC_DEMO ? card.number.replace(/\s/g, '') === TEST_CARD : card.number.replace(/\s/g, '').length >= 15) && card.holder.trim().length > 1 && /^\d{2}\/\d{2}$/.test(card.exp) && /^\d{3,4}$/.test(card.cvc));
   const canOrder = customerOk && !!method && cardOk && agb && !busy;
 
   const order = () => {
@@ -114,11 +115,11 @@ export default function Cart() {
             <div className="plus-banner">
               <div className="logo">P</div>
               <div>
-                <b>Cineplex PLUS Bonusprogramm</b>
+                <b>{BRAND} PLUS Bonusprogramm</b>
                 {currentUser?.plusMember ? (
                   <p>Für diese Buchung sammelst du {Math.round(info.total * 10)} PLUS-Punkte. Aktueller Stand: {currentUser.plusPoints} Punkte.</p>
                 ) : (
-                  <p>Du nimmst noch nicht am Cineplex PLUS Bonusprogramm teil. Melde dich in der Cineplex App an, um alle Vorteile zu nutzen und tolle Belohnungen zu erhalten!</p>
+                  <p>Du nimmst noch nicht am {BRAND} PLUS Bonusprogramm teil. Melde dich in der {BRAND} App an, um alle Vorteile zu nutzen und tolle Belohnungen zu erhalten!</p>
                 )}
               </div>
               <span className="btn-outline">Mehr Infos</span>
@@ -186,7 +187,7 @@ export default function Cart() {
                 setCard({ ...card, exp: v });
               }} /></div>
               <div className="field"><input placeholder="CVC" inputMode="numeric" value={card.cvc} onChange={(e) => setCard({ ...card, cvc: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></div>
-              <div style={{ gridColumn: '1 / -1', fontSize: 11, color: '#999' }}>Prototyp: beliebige Testdaten, z. B. 4111 1111 1111 1111, 12/30, 123.</div>
+              <div style={{ gridColumn: '1 / -1', fontSize: 11, color: '#999' }}>{PUBLIC_DEMO ? 'Demo: nur die Testkarte 4111 1111 1111 1111 wird akzeptiert (z. B. 12/30, 123). Es werden keine Daten übertragen.' : 'Prototyp: beliebige Testdaten, z. B. 4111 1111 1111 1111, 12/30, 123.'}</div>
             </div>
           )}
           <label className="pay-option">

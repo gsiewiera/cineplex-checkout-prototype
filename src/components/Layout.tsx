@@ -2,9 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { IconAlarm, IconChevronLeft, IconClose, IconInfo, IconPin, IconSearch, IconUser, IconWarning, IconClock } from './Icons';
 import { useStore } from '../state/store';
+import { BRAND, PUBLIC_DEMO } from '../brand';
 
 export function Wordmark({ className = '' }: { className?: string }) {
-  return <span className={`wordmark ${className}`}>Cineplex</span>;
+  return <span className={`wordmark ${className}`}>{BRAND}</span>;
 }
 
 /** Public website header (yellow notice, red brand bar, main nav). */
@@ -24,8 +25,8 @@ export function SiteHeader({ cityName, onCityClick }: { cityName: string; onCity
       <div className="brandbar">
         <div className="wrap inner">
           <Link to="/"><Wordmark /></Link>
-          <span className="sub-brand">CAPITOL</span>
-          <span className="sub-brand script">Eden</span>
+          {!PUBLIC_DEMO && <><span className="sub-brand">CAPITOL</span>
+          <span className="sub-brand script">Eden</span></>}
           <button className="city" onClick={onCityClick}>
             <IconPin /> Deine Stadt: {cityName}
           </button>
@@ -37,7 +38,7 @@ export function SiteHeader({ cityName, onCityClick }: { cityName: string; onCity
           <li>Previews &amp; Events</li>
           <li>Infos &amp; Preise</li>
           <li><span className="pill-programm"><IconClock /> Programm</span></li>
-          <li>Cineplex PLUS</li>
+          <li>{BRAND} PLUS</li>
           <li>Gutscheine</li>
         </ul>
         <div className="tools">

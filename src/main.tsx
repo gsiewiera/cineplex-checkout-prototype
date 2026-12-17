@@ -10,6 +10,7 @@ import Payment from './pages/Payment';
 import MyAccount, { MailPreview } from './pages/Account';
 import { Login, Register } from './pages/Auth';
 import './styles.css';
+import { PUBLIC_DEMO } from './brand';
 
 // Optional: load the licensed Proxima Nova from an Adobe Fonts kit (set VITE_ADOBE_FONTS_KIT=xxxxxxx).
 const kit = import.meta.env.VITE_ADOBE_FONTS_KIT as string | undefined;
@@ -23,7 +24,7 @@ if (kit) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <StoreProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <Routes>
           <Route path="/" element={<Navigate to="/aachen/programm" replace />} />
           <Route path="/:city/programm" element={<Programm />} />
@@ -38,6 +39,9 @@ createRoot(document.getElementById('root')!).render(
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      {PUBLIC_DEMO && (
+        <div className="demo-banner">PROTOTYP LSI – keine echte Kinoseite. Es werden keine Zahlungen ausgeführt und keine Daten übertragen.</div>
+      )}
     </StoreProvider>
   </StrictMode>,
 );

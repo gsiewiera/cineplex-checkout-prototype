@@ -1,3 +1,4 @@
+import { BRAND } from '../brand';
 // Mock catalogue: cities, cinemas, films, showtimes.
 // Data mirrors what the real programme page showed on 2026-12-17 (Aachen region),
 // but everything here is static demo data.
@@ -62,7 +63,7 @@ export const cities: City[] = [
 ];
 
 export const cinemas: Cinema[] = [
-  { id: '329', city: 'aachen', name: 'Cineplex Alsdorf', shortName: 'Cineplex Alsdorf' },
+  { id: '329', city: 'aachen', name: `${BRAND} Alsdorf`, shortName: `${BRAND} Alsdorf` },
   { id: '330', city: 'aachen', name: 'Capitol Aachen', shortName: 'Capitol Aachen' },
   { id: '331', city: 'aachen', name: 'Eden Palast Aachen', shortName: 'Eden Palast' },
 ];

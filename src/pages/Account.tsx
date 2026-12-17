@@ -4,6 +4,7 @@ import { FakeQr } from '../components/Art';
 import { IconCheck, IconHeart, IconLogout, IconMail, IconTicket, IconUser } from '../components/Icons';
 import { formatDateLong, getAuditorium, getCinema, getFilm, getShowtime } from '../data/catalog';
 import { TICKET_LABEL, euro, useStore, type Order } from '../state/store';
+import { BRAND } from '../brand';
 
 function seatText(o: Order) {
   const rows = new Map<number, number[]>();
@@ -44,11 +45,11 @@ function PlusCard({ points }: { points?: number }) {
     <div className="acc-plus">
       <div className="logo">P</div>
       <div>
-        <h2>Cineplex PLUS Bonusprogramm</h2>
+        <h2>{BRAND} PLUS Bonusprogramm</h2>
         {points !== undefined ? (
-          <p>Du bist Cineplex PLUS Mitglied. Dein aktueller Punktestand: {points} Punkte.</p>
+          <p>Du bist {BRAND} PLUS Mitglied. Dein aktueller Punktestand: {points} Punkte.</p>
         ) : (
-          <p>Du nimmst noch nicht am Cineplex PLUS Bonusprogramm teil. Melde dich in der Cineplex App an, um alle Vorteile zu nutzen und tolle Belohnungen zu erhalten!</p>
+          <p>Du nimmst noch nicht am {BRAND} PLUS Bonusprogramm teil. Melde dich in der {BRAND} App an, um alle Vorteile zu nutzen und tolle Belohnungen zu erhalten!</p>
         )}
         <span className="more">MEHR INFOS</span>
       </div>
@@ -90,7 +91,7 @@ export default function MyAccount() {
             <div className="acc-top">
               <div className="acc-welcome">
                 <h3>Hallo {currentUser.email.split('@')[0]}!</h3>
-                <p>Willkommen in deinem Login-Bereich von <b>MEIN CINEPLEX Account</b>. Hier findest du alles rund um deinen Account und kannst deine Daten verwalten.</p>
+                <p>Willkommen in deinem Login-Bereich von <b>MEIN {BRAND.toUpperCase()} Account</b>. Hier findest du alles rund um deinen Account und kannst deine Daten verwalten.</p>
                 <h4><IconTicket size={20} /> Deine nächste Vorstellung</h4>
                 {next ? (
                   <div className="acc-next">
@@ -173,7 +174,7 @@ export function MailPreview() {
         </div>
         <div className="mail-body">
           <div style={{ background: '#dc1900', padding: '18px 28px' }}>
-            <span className="wordmark" style={{ fontSize: 24 }}>Cineplex</span>
+            <span className="wordmark" style={{ fontSize: 24 }}>{BRAND}</span>
           </div>
           <div style={{ padding: '26px 32px' }}>
             <h2 style={{ margin: '0 0 12px', fontSize: 22 }}>Hallo {o.customer.firstName},</h2>

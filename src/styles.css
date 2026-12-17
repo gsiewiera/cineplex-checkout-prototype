@@ -379,3 +379,6 @@ input { font-family: inherit; }
 .login-error .btns { display: flex; gap: 16px; }
 .login-error button { flex: 1; height: 32px; border-radius: 16px; background: var(--blue); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .48px; text-transform: uppercase; }
 .login-error button.grey { background: #6b6b6b; }
+
+/* Public demo build only */
+.demo-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; background: #fffc00; color: #000; font-size: 13px; font-weight: 700; text-align: center; padding: 6px 12px; box-shadow: 0 -2px 8px rgba(0,0,0,.4); }

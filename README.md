@@ -64,3 +64,13 @@ src/
 - Baner PLUS: konto bez PLUS widzi ten sam tekst co gość; członek PLUS (konto demo) widzi punkty.
 - My Account odwzorowuje stronę MEIN CINEPLEX: karta powitalna (Hallo <login>!), „Deine nächste Vorstellung”, menu Buchungshistorie / Newsletter / Accountinformationen, przycisk AUSLOGGEN, karta PLUS, Merkliste.
 - Stan błędu „Die Anmeldung ist fehlgeschlagen.” (konflikt starej sesji gościa z logowaniem): podgląd przez `?anmeldefehler` w adresie planu sali.
+
+## Publiczna wersja demo (GitHub Pages)
+
+Gałąź `gh-pages` zawiera build z `VITE_PUBLIC_DEMO=1`: neutralna nazwa „Kino Demo” zamiast marki, stały pasek „PROTOTYP LSI”, `noindex` i robots.txt, a karta przyjmuje tylko numer testowy 4111 1111 1111 1111. Lokalny build (`npm run dev`) pozostaje 1:1.
+
+Przebudowanie:
+```
+VITE_PUBLIC_DEMO=1 VITE_BASE=/cineplex-checkout-prototype/ npx vite build --outDir /tmp/pages-dist --emptyOutDir
+cp /tmp/pages-dist/index.html /tmp/pages-dist/404.html && touch /tmp/pages-dist/.nojekyll
+```
