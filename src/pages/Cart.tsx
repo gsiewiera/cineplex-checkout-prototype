@@ -1,0 +1,216 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CheckoutLayout } from '../components/Layout';
+import { IconBag, IconCamera, IconChevronRight, IconFilm, IconSpinner, IconTicket, IconUserOutline } from '../components/Icons';
+import { formatDateLong, getAuditorium, getCinema, getFilm } from '../data/catalog';
+import { TICKET_LABEL, euro, ticketPrice, useStore, type PaymentMethod, type TicketType } from '../state/store';
+import { useBookingGuard, useSeatInfo } from './guards';
+
+export interface PendingPayment {
+  method: PaymentMethod;
+  customer: { firstName: string; lastName: string; email: string; guest: boolean };
+}
+
+const emailOk = (s: string) => /^\S+@\S+\.\S+$/.test(s);
+
+export default function Cart() {
+  const { showId = '' } = useParams();
+  const navigate = useNavigate();
+  const { booking, session, currentUser, logout } = useStore();
+  const ok = useBookingGuard(showId);
+  const info = useSeatInfo();
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', email2: '' });
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [card, setCard] = useState({ number: '', holder: '', exp: '', cvc: '' });
+  const [agb, setAgb] = useState(false);
+  const [voucher, setVoucher] = useState('');
+  const [voucherMsg, setVoucherMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (!ok || !booking || !info) return null;
+  const { show, seats } = info;
+  const film = getFilm(show.filmId);
+  const cinema = getCinema(show.cinemaId);
+  const auditorium = getAuditorium(show.auditoriumId);
+  const isGuest = session?.kind !== 'user' || !currentUser;
+
+  const errors = {
+    firstName: !form.firstName.trim() ? 'Bitte gib deinen Vornamen ein.' : '',
+    lastName: !form.lastName.trim() ? 'Bitte gib deinen Namen ein.' : '',
+    email: !emailOk(form.email) ? 'Bitte gib eine gültige E-Mail-Adresse ein.' : '',
+    email2: form.email2 !== form.email || !form.email2 ? 'Die E-Mail-Adressen stimmen nicht überein.' : '',
+  };
+  const customerOk = !isGuest || Object.values(errors).every((e) => !e);
+  const cardOk =
+    method !== 'kreditkarte' ||
+    (card.number.replace(/\s/g, '').length >= 15 && card.holder.trim().length > 1 && /^\d{2}\/\d{2}$/.test(card.exp) && /^\d{3,4}$/.test(card.cvc));
+  const canOrder = customerOk && !!method && cardOk && agb && !busy;
+
+  const order = () => {
+    if (!canOrder || !method) return;
+    setBusy(true);
+    const customer = isGuest
+      ? { firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim(), guest: true }
+      : { firstName: currentUser!.firstName, lastName: currentUser!.lastName, email: currentUser!.email, guest: false };
+    const pending: PendingPayment = { method, customer };
+    sessionStorage.setItem('pending-payment', JSON.stringify(pending));
+    setTimeout(() => navigate(`/checkout/${show.cinemaId}/${show.id}/payment`), 700);
+  };
+
+  const input = (k: keyof typeof form, ph: string, type = 'text') => (
+    <div className="field">
+      <input
+        type={type}
+        placeholder={ph}
+        value={form[k]}
+        className={touched[k] && errors[k] ? 'err' : ''}
+        onChange={(e) => setForm({ ...form, [k]: e.target.value })}
+        onBlur={() => setTouched({ ...touched, [k]: true })}
+      />
+      {touched[k] && errors[k] && <div className="msg">{errors[k]}</div>}
+    </div>
+  );
+
+  const seatRows = Array.from(new Set(seats.map((s) => s.row)));
+
+  return (
+    <CheckoutLayout cinemaName={cinema.name} onBack={() => navigate(`/checkout/${show.cinemaId}/${show.id}/products`)}>
+      <h1 className="co-title">Bestellübersicht</h1>
+      <div className="co-grid">
+        <div className="summary">
+          <section className="meta-small">
+            <div><IconUserOutline /> {isGuest ? 'Gast' : `${currentUser!.firstName} ${currentUser!.lastName}`}</div>
+            <div><IconFilm /> Film FSK Info: fsk.de/Kinostarts</div>
+          </section>
+          <section>
+            <h3>{film.title} ({show.format})</h3>
+            <div className="fsk-big"><div>{film.fsk}</div></div>
+            <div className="show-facts">
+              {film.durationMin} Min,<br />
+              {formatDateLong(show.date)}, {show.time} Uhr<br />
+              {cinema.name}<br />
+              Saal: {auditorium.name}<br />
+              Reihe: {seatRows.join(', ')}<br />
+              Sitz: {seats.map((s) => s.number).join(', ')}
+            </div>
+          </section>
+          <section>
+            <div className="voucher">
+              <div className="in">
+                <input placeholder="Gutschein eingeben oder scannen" value={voucher} onChange={(e) => { setVoucher(e.target.value); setVoucherMsg(''); }} />
+                <IconCamera />
+              </div>
+              <button
+                className={`btn-outline ${voucher ? '' : 'grey'}`}
+                disabled={!voucher}
+                onClick={() => setVoucherMsg('Dieser Gutschein ist ungültig oder bereits eingelöst.')}
+              >
+                Einlösen
+              </button>
+            </div>
+            {voucherMsg && <div style={{ color: '#ff7b6b', fontSize: 12, marginTop: 6 }}>{voucherMsg}</div>}
+            <div className="plus-banner">
+              <div className="logo">P</div>
+              <div>
+                <b>Cineplex PLUS Bonusprogramm</b>
+                {currentUser?.plusMember ? (
+                  <p>Für diese Buchung sammelst du {Math.round(info.total * 10)} PLUS-Punkte. Aktueller Stand: {currentUser.plusPoints} Punkte.</p>
+                ) : (
+                  <p>Du nimmst noch nicht am Cineplex PLUS Bonusprogramm teil. Melde dich in der Cineplex App an, um alle Vorteile zu nutzen und tolle Belohnungen zu erhalten!</p>
+                )}
+              </div>
+              <span className="btn-outline">Mehr Infos</span>
+            </div>
+          </section>
+          <section className="sum-block">
+            <h3><IconTicket size={20} /> Deine Tickets</h3>
+            {(['normal', 'handicap'] as TicketType[]).filter((t) => booking.tickets[t] > 0).map((t) => (
+              <div className="sum-line" key={t}>
+                <span>{booking.tickets[t]}x</span><span>{TICKET_LABEL[t]}</span>
+                <span>{euro(ticketPrice(t, info.priceOpts) * booking.tickets[t])}</span>
+              </div>
+            ))}
+            <div className="dotted" />
+            <div className="subtotal">Summe Tickets <span>{euro(info.ticketsTotal)}</span></div>
+          </section>
+          {booking.items.length > 0 && (
+            <section className="sum-block">
+              <h3><IconBag size={20} /> Deine Snacks &amp; Getränke</h3>
+              {booking.items.map((i) => (
+                <div className="sum-line" key={i.key}>
+                  <span>{i.qty}x</span><span>{i.name}</span><span>{euro(i.unitPrice * i.qty)}</span>
+                  {i.detail && <span className="detail">{i.detail}</span>}
+                </div>
+              ))}
+              <div className="dotted" />
+              <div className="subtotal">Summe Snacks &amp; Getränke <span>{euro(info.itemsTotal)}</span></div>
+            </section>
+          )}
+          <div className="grand">
+            <div><b>Gesamtsumme</b><small>inkl. gesetzlicher Mehrwertsteuer</small></div>
+            <b>{euro(info.total)}</b>
+          </div>
+        </div>
+
+        <aside className="panel checkout">
+          <h2 style={{ marginBottom: 26 }}>Überprüfe Deine Bestellung</h2>
+          {isGuest ? (
+            <>
+              <h3>Buche als Gast</h3>
+              <div className="lead">Wenn du als Gast buchst, benötigen wir folgende Daten von dir:</div>
+              {input('firstName', 'Vorname')}
+              {input('lastName', 'Name')}
+              {input('email', 'E-Mail-Adresse', 'email')}
+              {input('email2', 'E-Mail-Adresse Wiederholung', 'email')}
+            </>
+          ) : (
+            <div className="user-box">
+              <h3>Angemeldet als</h3>
+              <b>{currentUser!.firstName} {currentUser!.lastName}</b><br />
+              {currentUser!.email}<br />
+              <Link to="/auth" state={{ returnTo: `/checkout/${show.cinemaId}/${show.id}/cart` }} onClick={() => logout()}>Nicht du? Abmelden</Link>
+            </div>
+          )}
+
+          <h3 style={{ marginTop: 10, marginBottom: 12 }}>Zahlungsmittel wählen</h3>
+          <label className="pay-option">
+            <input type="radio" name="pm" checked={method === 'wero'} onChange={() => setMethod('wero')} /> Wero
+            <span className="logos paylogos" style={{ margin: 0, gap: 6 }}><span className="wero" style={{ fontSize: 11 }}>WERO</span></span>
+          </label>
+          <label className="pay-option">
+            <input type="radio" name="pm" checked={method === 'kreditkarte'} onChange={() => setMethod('kreditkarte')} /> Kreditkarte
+            <span className="logos paylogos" style={{ margin: 0, gap: 6 }}><span className="visa" style={{ fontSize: 17 }}>VISA</span><span className="mc" style={{ transform: 'scale(.8)' }} /><span className="amex" style={{ transform: 'scale(.8)' }}>AMEX</span></span>
+          </label>
+          {method === 'kreditkarte' && (
+            <div className="card-fields">
+              <div className="field full"><input placeholder="Kartennummer" inputMode="numeric" value={card.number} onChange={(e) => setCard({ ...card, number: e.target.value.replace(/[^\d ]/g, '').slice(0, 23) })} /></div>
+              <div className="field full"><input placeholder="Karteninhaber" value={card.holder} onChange={(e) => setCard({ ...card, holder: e.target.value })} /></div>
+              <div className="field"><input placeholder="MM/JJ" value={card.exp} onChange={(e) => {
+                let v = e.target.value.replace(/[^\d]/g, '').slice(0, 4);
+                if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2);
+                setCard({ ...card, exp: v });
+              }} /></div>
+              <div className="field"><input placeholder="CVC" inputMode="numeric" value={card.cvc} onChange={(e) => setCard({ ...card, cvc: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></div>
+              <div style={{ gridColumn: '1 / -1', fontSize: 11, color: '#999' }}>Prototyp: beliebige Testdaten, z. B. 4111 1111 1111 1111, 12/30, 123.</div>
+            </div>
+          )}
+          <label className="pay-option">
+            <input type="radio" name="pm" checked={method === 'paypal'} onChange={() => setMethod('paypal')} /> PayPal
+            <span className="logos paylogos" style={{ margin: 0 }}><span className="pp" style={{ fontSize: 12 }}>PayPal</span></span>
+          </label>
+          <div className="sep" />
+          <label className="agb">
+            <input type="checkbox" checked={agb} onChange={(e) => setAgb(e.target.checked)} />
+            <span>Ich stimme den <b>AGB Online-Ticketkauf</b> zu.</span>
+          </label>
+          <div className="order-btn">
+            <button className="btn-primary" disabled={!canOrder} onClick={order}>
+              Kostenpflichtig bestellen {busy ? <IconSpinner size={14} /> : <IconChevronRight size={14} />}
+            </button>
+          </div>
+        </aside>
+      </div>
+    </CheckoutLayout>
+  );
+}

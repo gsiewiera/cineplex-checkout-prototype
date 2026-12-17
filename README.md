@@ -1,0 +1,58 @@
+# Kino-Checkout – Prototyp
+
+Private, clickable prototype of the online ticket purchase flow modelled 1:1 on the
+cineplex.de booking path (as observed on 17.12.2026, guest checkout, Cineplex Alsdorf).
+All data is static demo data, no real bookings or payments happen. Not for public deployment.
+
+## Start
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build in dist/
+```
+
+Demo account: `demo@example.com` / `demo1234` (PLUS member). New accounts can be registered in the app.
+State (session, booking, orders, "sent" e-mails) lives in `localStorage` – clear it to reset.
+
+## Flow
+
+| # | Route | Screen (original name) |
+|---|-------|------------------------|
+| 1 | `/:city/programm` | Programme: city drawer "Deine Stadt finden", cinema chips, showtime tiles |
+| 2 | `/checkout/:cinema/:show` | Saalplan: date and time strip, "Leinwand", Loge/Parkett seats, zoom, legend, "Deine Tickets" |
+| 3 | `/auth` | Anmelden: e-mail + password, Google/Apple (disabled), "Als Gast fortfahren" – opened on the **first seat click** like the original |
+| 4 | `/checkout/:cinema/:show/products` | Snacks & Getränke: category tabs, menu configurator "Schritt x von n", size picker |
+| 5 | `/checkout/:cinema/:show/cart` | Bestellübersicht: guest data or logged-in user, voucher, PLUS banner, Wero / Kreditkarte / PayPal, AGB |
+| 6 | `/checkout/:cinema/:show/payment` | Simulated payment provider page |
+| 7 | `/my-account?order=…` | Redirect target after payment (Mein Konto) with the booking and QR code |
+| 8 | `/mail/:orderId` | Rendered booking-confirmation e-mail |
+
+## Business rules reproduced
+
+- 15:00 reservation timer in the red header, started by the first seat; on expiry the booking is cancelled.
+- "Es dürfen keine Einzelplatz-Lücken entstehen" – a selection that leaves a single free seat is rejected with a toast.
+- After the first seat, only neighbouring seats in the same row stay active, the rest are dimmed.
+- Seat numbers run right-to-left (seat 1 is on the right).
+- Ticket types: all seats start as "Normal"; "Handicap" +/- moves tickets between types.
+- "Weiter ohne Snacks und Getränke" becomes "Weiter" once something is in the cart.
+- "Kostenpflichtig bestellen" is enabled only with complete guest data, a payment method (valid card data for Kreditkarte) and accepted AGB.
+- X in the header cancels the booking and returns to the programme.
+
+## Assumptions (not observable on the live site)
+
+- Prices: Normal 13,40 € / Handicap 11,90 € observed for 2D Parkett. Loge +1,50 €, 3D +3,00 €, ULTIMATE +2,00 € are assumptions.
+- Drink sizes 0,75 l / 1,0 l prices are assumptions (only "ab 3,20 €" was visible).
+- Payment provider pages, the confirmation e-mail and the My Account layout are modelled, not copied (no real purchase was made).
+- Proxima Nova (the original font) is licensed; the prototype falls back to Figtree.
+- Posters and product images are generated placeholders.
+
+## Structure
+
+```
+src/
+  data/       catalog (cities, cinemas, films, showtimes), seat plans + rules, F&B assortment
+  state/      store (session, booking, orders, mails) persisted to localStorage, pricing
+  components/ layout (site header, checkout header/footer, toast), icons, generated artwork
+  pages/      Programm, SeatSelection, Auth, Products, Cart, Payment, Account (+ MailPreview)
+```
