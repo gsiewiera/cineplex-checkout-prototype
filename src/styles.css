@@ -382,3 +382,64 @@ input { font-family: inherit; }
 
 /* Public demo build only */
 .demo-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; background: #fffc00; color: #000; font-size: 13px; font-weight: 700; text-align: center; padding: 6px 12px; box-shadow: 0 -2px 8px rgba(0,0,0,.4); }
+
+/* ------------------------------------------------------------------ */
+/* Programme filters (Heute / Kalender / Programm filtern / Kategorien) */
+/* values measured on cineplex.de 2026-12-17                            */
+/* ------------------------------------------------------------------ */
+.chip:disabled { color: rgba(255,255,255,.4); cursor: default; }
+.btn-ghost-sm.on { border-color: #0077b3; background: transparent; }
+.btn-ghost-sm.split { padding: 0 4px 0 8px; gap: 2px; }
+.btn-ghost-sm.split button { display: inline-flex; gap: 4px; align-items: center; color: #fff; font: inherit; letter-spacing: inherit; height: 30px; }
+.btn-ghost-sm svg { flex: none; }
+.prog-toolbar .filter { font-size: 14px; line-height: 16px; font-weight: 700; color: #fff; display: inline-flex; gap: 6px; align-items: center; height: 32px; }
+.screening-card .ov { position: absolute; left: 124px; top: 17px; font-size: 14px; line-height: 16px; color: #fff; }
+.screening-card .ov b { font-size: 18px; font-weight: 800; margin-right: 2px; }
+.prog-empty { padding: 40px 0 80px; font-size: 16px; line-height: 20px; color: #fff; }
+.prog-empty b { font-size: 22px; font-weight: 800; }
+.prog-empty p { margin: 8px 0 0; color: var(--t87); }
+
+.side-backdrop { position: fixed; inset: 0; background: rgba(37,43,60,.6); z-index: 40; }
+.side-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 520px; background: #000; z-index: 41; padding: 24px 32px 32px; overflow-y: auto; color: #fff; }
+.sd-head { display: flex; justify-content: space-between; align-items: center; height: 40px; margin-bottom: 32px; }
+.sd-head h3 { margin: 0; font-size: 20px; line-height: 40px; font-weight: 800; }
+.sd-head button { color: #fff; display: grid; place-items: center; }
+.sd-foot { display: flex; flex-direction: column; align-items: center; gap: 0; margin-top: 24px; }
+.sd-primary { width: 100%; height: 32px; border-radius: 1600px; background: #007aca; color: #fff; font-size: 14px; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+.sd-reset { margin-top: 20px; font-size: 14px; font-weight: 700; color: #fff; }
+.sd-close { margin-top: 28px; height: 32px; padding: 0 12px; border: 2px solid #fff; border-radius: 1600px; color: #fff; font-size: 14px; font-weight: 700; letter-spacing: 1.0934px; display: inline-flex; gap: 6px; align-items: center; }
+
+.cal-head { display: flex; align-items: center; justify-content: space-between; height: 72px; border-bottom: 1px solid rgba(255,255,255,.16); margin-bottom: 16px; }
+.cal-head b { font-size: 18px; font-weight: 700; }
+.cal-head button { width: 40px; height: 72px; background: rgba(255,255,255,.16); color: #fff; display: grid; place-items: center; }
+.cal-head button:disabled { background: rgba(255,255,255,.06); color: rgba(255,255,255,.3); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; text-align: center; }
+.cal-grid .wd { font-size: 16px; line-height: 40px; color: rgba(255,255,255,.87); }
+.cal-grid button { height: 32px; width: 54px; margin: 0 auto; border-radius: 1600px; font-size: 12px; font-weight: 700; color: #fff; border: 2px solid transparent; }
+.cal-grid button:disabled { color: rgba(255,255,255,.3); font-weight: 400; }
+.cal-grid button.today { border-color: #fff; }
+.cal-grid button.sel { background: #007aca; border-color: #007aca; }
+
+.flt-groups section { margin-bottom: 32px; }
+.flt-groups h5 { margin: 0 0 12px; font-size: 14px; line-height: 15px; font-weight: 800; }
+.flt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.flt-chips button { height: 32px; padding: 4px 12px; background: rgba(255,255,255,.16); color: #fff; font-size: 14px; font-weight: 700; }
+.flt-chips button.on { background: #fff; color: #007aca; }
+.flt-chips button:disabled { background: transparent; color: #878786; cursor: default; }
+
+.cat-view { padding-bottom: 20px; }
+.cat-section { position: relative; padding: 32px 0; margin-bottom: 30px; background: rgb(24,22,23); }
+.cat-section h2 { margin: 0 0 27px; font-size: 30px; line-height: 38px; font-weight: 800; color: #fff; }
+.cat-slider { position: relative; }
+.cat-track { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
+.cat-track::-webkit-scrollbar { display: none; }
+.cat-card { flex: none; width: 218px; scroll-snap-align: start; }
+.cat-card .poster { width: 218px; height: 327px; padding: 14px; }
+.cat-card .poster .ptitle { font-size: 18px; overflow-wrap: anywhere; }
+.cat-actions { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; }
+.cat-tickets { height: 36px; width: 109px; border: 2px solid #fff; border-radius: 1600px; color: #fff; font-size: 14px; font-weight: 700; letter-spacing: 1.0934px; display: inline-flex; gap: 4px; align-items: center; justify-content: center; }
+.cat-info { color: #fff; display: grid; place-items: center; cursor: help; }
+.cat-nav { position: absolute; top: 136px; z-index: 2; width: 56px; height: 56px; border-radius: 50%; background: #007aca; color: #fff; display: grid; place-items: center; }
+.cat-nav.next { right: -28px; }
+.cat-nav.prev { left: -28px; }
+.show-cell .top .daytag { flex: none; white-space: nowrap; }

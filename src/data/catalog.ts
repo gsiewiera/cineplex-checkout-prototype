@@ -23,6 +23,8 @@ export interface Film {
   genre: string;
   week: number;
   badge?: 'NEU' | 'VVK';
+  /** Programme properties used by the filter (Kinderfilm, Familienkino, ...). */
+  tags?: string[];
   /** Two colours used for the generated poster placeholder. */
   poster: [string, string];
 }
@@ -45,6 +47,8 @@ export interface Showtime {
   features: string[]; // e.g. D-BOX, Dolby Atmos
   barrierFree: boolean;
   label?: 'ULTIMATE' | 'PREMIUM';
+  /** Original version, e.g. "englisch". */
+  ov?: string;
 }
 
 export const cities: City[] = [
@@ -80,10 +84,10 @@ export const auditoriums: Auditorium[] = [
 
 export const films: Film[] = [
   { id: 'avengers-doomsday', title: 'Avengers: Doomsday', durationMin: 150, fsk: 12, genre: 'Action / Abenteuer', week: 1, badge: 'NEU', poster: ['#1d2a22', '#7c8a86'] },
-  { id: 'dune-part-three', title: 'Dune: Part Three', durationMin: 166, fsk: 12, genre: 'Science-Fiction', week: 1, badge: 'NEU', poster: ['#3b2412', '#c98a4b'] },
+  { id: 'dune-part-three', title: 'Dune: Part Three', durationMin: 166, fsk: 12, genre: 'Science-Fiction', week: 1, badge: 'NEU', tags: ['DUNESDAY'], poster: ['#3b2412', '#c98a4b'] },
   { id: 'jumanji-open-world', title: 'Jumanji: Open World', durationMin: 118, fsk: 12, genre: 'Abenteuer / Komödie', week: 2, poster: ['#0f3a1d', '#6fbf4a'] },
-  { id: 'angry-birds-3', title: 'Angry Birds 3 - Der Film', durationMin: 95, fsk: 0, genre: 'Animation', week: 1, badge: 'VVK', poster: ['#7a0d0d', '#f2c230'] },
-  { id: 'ebenezer', title: 'Ebenezer - Eine Weihnachtsgeschichte', durationMin: 104, fsk: 6, genre: 'Drama / Fantasy', week: 3, poster: ['#14233b', '#9fb6d9'] },
+  { id: 'angry-birds-3', title: 'Angry Birds 3 - Der Film', durationMin: 95, fsk: 0, genre: 'Animation', week: 1, badge: 'VVK', tags: ['Kinderfilm', 'Familienkino'], poster: ['#7a0d0d', '#f2c230'] },
+  { id: 'ebenezer', title: 'Ebenezer - Eine Weihnachtsgeschichte', durationMin: 104, fsk: 6, genre: 'Drama / Fantasy', week: 3, tags: ['Familienkino', 'Filmdeal'], poster: ['#14233b', '#9fb6d9'] },
 ];
 
 // ----- showtime generation --------------------------------------------------
@@ -112,6 +116,7 @@ interface Template {
   features?: string[];
   barrierFree?: boolean;
   label?: 'ULTIMATE' | 'PREMIUM';
+  ov?: string;
 }
 
 // Daily pattern (taken from the real programme for Avengers on 17.12.).
@@ -128,11 +133,13 @@ const templates: Template[] = [
   { filmId: 'avengers-doomsday', cinemaId: '329', auditoriumId: 'tower5', time: '20:15', format: '3D', features: ['D-BOX'], barrierFree: true },
   { filmId: 'avengers-doomsday', cinemaId: '331', auditoriumId: 'eden1', time: '20:45', format: '2D' },
   { filmId: 'avengers-doomsday', cinemaId: '329', auditoriumId: 'tower7', time: '21:30', format: '3D', features: ['Dolby Atmos'], barrierFree: true, label: 'ULTIMATE' },
+  { filmId: 'avengers-doomsday', cinemaId: '331', auditoriumId: 'eden1', time: '23:00', format: '2D', ov: 'englisch' },
 
   { filmId: 'dune-part-three', cinemaId: '329', auditoriumId: 'tower7', time: '13:30', format: '2D', features: ['Dolby Atmos'], barrierFree: true, label: 'ULTIMATE' },
   { filmId: 'dune-part-three', cinemaId: '330', auditoriumId: 'cap1', time: '17:15', format: '2D' },
   { filmId: 'dune-part-three', cinemaId: '329', auditoriumId: 'tower6', time: '20:00', format: '2D', barrierFree: true },
   { filmId: 'dune-part-three', cinemaId: '331', auditoriumId: 'eden1', time: '22:00', format: '2D' },
+  { filmId: 'dune-part-three', cinemaId: '331', auditoriumId: 'eden4', time: '18:45', format: '2D', ov: 'englisch' },
 
   { filmId: 'jumanji-open-world', cinemaId: '329', auditoriumId: 'tower5', time: '14:30', format: '2D', barrierFree: true },
   { filmId: 'jumanji-open-world', cinemaId: '330', auditoriumId: 'cap1', time: '15:00', format: '2D' },
@@ -168,6 +175,7 @@ function buildShowtimes(): Showtime[] {
         features: t.features ?? [],
         barrierFree: !!t.barrierFree,
         label: t.label,
+        ov: t.ov,
       });
     });
   }
