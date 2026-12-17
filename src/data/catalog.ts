@@ -85,11 +85,11 @@ export const auditoriums: Auditorium[] = [
 ];
 
 export const films: Film[] = [
-  { id: 'avengers-doomsday', title: 'Avengers: Doomsday', durationMin: 150, fsk: 12, genre: 'Action / Abenteuer', week: 1, badge: 'NEU', poster: ['#1d2a22', '#7c8a86'] },
-  { id: 'dune-part-three', title: 'Dune: Part Three', durationMin: 166, fsk: 12, genre: 'Science-Fiction', week: 1, badge: 'NEU', tags: ['DUNESDAY'], poster: ['#3b2412', '#c98a4b'] },
-  { id: 'jumanji-open-world', title: 'Jumanji: Open World', durationMin: 118, fsk: 12, genre: 'Abenteuer / Komödie', week: 2, poster: ['#0f3a1d', '#6fbf4a'] },
-  { id: 'angry-birds-3', title: 'Angry Birds 3 - Der Film', durationMin: 95, fsk: 0, genre: 'Animation', week: 1, badge: 'VVK', tags: ['Kinderfilm', 'Familienkino'], poster: ['#7a0d0d', '#f2c230'] },
-  { id: 'ebenezer', title: 'Ebenezer - Eine Weihnachtsgeschichte', durationMin: 104, fsk: 6, genre: 'Drama / Fantasy', week: 3, tags: ['Familienkino', 'Filmdeal'], poster: ['#14233b', '#9fb6d9'] },
+  { id: 'avengers-doomsday', posterUrl: 'posters/avengers-doomsday.svg', title: 'Avengers: Doomsday', durationMin: 150, fsk: 12, genre: 'Action / Abenteuer', week: 1, badge: 'NEU', poster: ['#1d2a22', '#7c8a86'] },
+  { id: 'dune-part-three', posterUrl: 'posters/dune-part-three.svg', title: 'Dune: Part Three', durationMin: 166, fsk: 12, genre: 'Science-Fiction', week: 1, badge: 'NEU', tags: ['DUNESDAY'], poster: ['#3b2412', '#c98a4b'] },
+  { id: 'jumanji-open-world', posterUrl: 'posters/jumanji-open-world.svg', title: 'Jumanji: Open World', durationMin: 118, fsk: 12, genre: 'Abenteuer / Komödie', week: 2, poster: ['#0f3a1d', '#6fbf4a'] },
+  { id: 'angry-birds-3', posterUrl: 'posters/angry-birds-3.svg', title: 'Angry Birds 3 - Der Film', durationMin: 95, fsk: 0, genre: 'Animation', week: 1, badge: 'VVK', tags: ['Kinderfilm', 'Familienkino'], poster: ['#7a0d0d', '#f2c230'] },
+  { id: 'ebenezer', posterUrl: 'posters/ebenezer.svg', title: 'Ebenezer - Eine Weihnachtsgeschichte', durationMin: 104, fsk: 6, genre: 'Drama / Fantasy', week: 3, tags: ['Familienkino', 'Filmdeal'], poster: ['#14233b', '#9fb6d9'] },
 ];
 
 // ----- showtime generation --------------------------------------------------
