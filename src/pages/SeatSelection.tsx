@@ -136,10 +136,9 @@ export default function SeatSelection() {
       if (selectable && !selectable.has(seat.id)) return;
       next = [...selected, seat.id];
     }
-    if (next.length > 0 && createsSingleGap(plan, next)) {
-      setToast('Es dürfen keine Einzelplatz-Lücken entstehen');
-      return;
-    }
+    // The single-gap rule is checked for the final selection on "Weiter", so that two free
+    // seats next to each other (at the row end or between taken seats) can always be picked
+    // one after the other.
     // short "reserving" state like the original
     setDimAll(true);
     setBusy(true);
@@ -299,6 +298,10 @@ export default function SeatSelection() {
             className="btn-primary"
             disabled={total === 0 && !busy}
             onClick={() => {
+              if (createsSingleGap(plan, selected)) {
+                setToast('Es dürfen keine Einzelplatz-Lücken entstehen');
+                return;
+              }
               const offer = findSeatUpgrade(plan, selected);
               if (offer) setUpgrade(offer);
               else navigate(`/checkout/${show.cinemaId}/${show.id}/products`);
