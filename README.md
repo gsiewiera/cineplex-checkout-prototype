@@ -88,3 +88,9 @@ Po zalogowaniu koszyk od razu pobiera z konta klienta jego vouchery oraz poziom 
 do podmiany na wywołania HTTP systemu LSI). Klient ma 2 vouchery, wybiera jeden, ceny biletów spadają o 50 %
 i bilety są oznaczone jako objęte voucherem. Baner pokazuje status (Bronze/Silber/Gold) i punkty za ten zakup.
 Użyty voucher znika z konta; na stronie My Account jest przycisk „Prototyp: Gutscheine zurücksetzen”.
+
+## Logowanie przy wyborze seansu i przeliczenie warunków
+
+Kliknięcie seansu w programie od razu proponuje logowanie (z opcją „Als Gast fortfahren”). W koszyku gościa nad danymi
+jest box „Du hast ein Kundenkonto? Anmelden”. Po zalogowaniu z koszyka pojawia się okno „Du bist angemeldet” z przeliczeniem:
+nowa suma (przykładowy Kundenpreis −1,00 € za bilet, `MEMBER_TICKET_DISCOUNT`), dostępne vouchery i punkty PLUS.

@@ -17,7 +17,8 @@ export function useBookingGuard(showId: string): boolean {
 }
 
 export function useSeatInfo() {
-  const { booking } = useStore();
+  const { booking, session } = useStore();
+  const member = session?.kind === 'user';
   return useMemo(() => {
     if (!booking) return null;
     const show = getShowtime(booking.showId);
@@ -25,10 +26,10 @@ export function useSeatInfo() {
     const plan = buildSeatPlan(show, getAuditorium(show.auditoriumId));
     const seats = plan.seats.filter((s) => booking.seats.includes(s.id)).sort((a, b) => a.number - b.number);
     const loge = seats.some((s) => s.area === 'loge');
-    const priceOpts = { loge, format: show.format, ultimate: show.label === 'ULTIMATE' };
+    const priceOpts = { loge, format: show.format, ultimate: show.label === 'ULTIMATE', member };
     const ticketsTotal =
       ticketPrice('normal', priceOpts) * booking.tickets.normal + ticketPrice('handicap', priceOpts) * booking.tickets.handicap;
     const itemsTotal = booking.items.reduce((s, i) => s + i.unitPrice * i.qty, 0);
     return { show, seats, priceOpts, ticketsTotal, itemsTotal, total: Math.round((ticketsTotal + itemsTotal) * 100) / 100 };
-  }, [booking]);
+  }, [booking, member]);
 }

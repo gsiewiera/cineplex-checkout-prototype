@@ -495,3 +495,20 @@ input { font-family: inherit; }
 .voucher-used { color: #33b540 !important; }
 .subtotal.discount { color: #33b540; margin-bottom: 6px; }
 .plus-banner b.pts { font-size: 12px; line-height: inherit; }
+
+/* Login offer on the auth page / guest cart, recalculation notice */
+.auth-hint { max-width: 400px; margin: -6px auto 18px; padding: 12px 14px; border-radius: 6px; background: rgba(0,130,210,.15); border: 1px solid #0082d2; font-size: 14px; line-height: 19px; color: rgba(255,255,255,.87); }
+.cart-login { display: flex; gap: 14px; align-items: center; padding: 14px 16px; margin-bottom: 24px; border: 1px solid #0082d2; border-radius: 6px; background: rgba(0,130,210,.12); }
+.cart-login > svg { flex: none; width: 28px; height: 28px; }
+.cart-login div { display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 16px; color: var(--t87); }
+.cart-login b { font-size: 15px; line-height: 18px; }
+.cart-login .btn-outline { flex: none; margin-left: auto; }
+.recalc-backdrop { position: fixed; inset: 0; z-index: 200; background: rgba(37,43,60,.6); display: grid; place-items: center; }
+.recalc { width: 520px; max-width: calc(100vw - 32px); background: #212226; border-radius: 6px; padding: 32px; color: var(--t87); text-align: center; }
+.recalc-icon { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; background: #33b540; color: #fff; display: grid; place-items: center; }
+.recalc h2 { margin: 0 0 8px; font-size: 22px; line-height: 26px; }
+.recalc p { margin: 0 0 18px; font-size: 14px; line-height: 19px; color: var(--t60); }
+.recalc ul { list-style: none; margin: 0 0 24px; padding: 0; text-align: left; }
+.recalc li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #4b4b4b; font-size: 14px; }
+.recalc li s { color: var(--t60); margin-right: 6px; }
+.recalc .btn-primary { width: 100%; }

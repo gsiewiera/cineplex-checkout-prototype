@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '../components/Layout';
 import { IconBag, IconCamera, IconCheck, IconChevronRight, IconFilm, IconSpinner, IconTicket, IconUserOutline } from '../components/Icons';
 import { formatDateLong, getAuditorium, getCinema, getFilm } from '../data/catalog';
-import { TICKET_LABEL, euro, ticketPrice, useStore, type PaymentMethod, type TicketType } from '../state/store';
+import { MEMBER_TICKET_DISCOUNT, TICKET_LABEL, euro, ticketPrice, useStore, type PaymentMethod, type TicketType } from '../state/store';
 import { useBookingGuard, useSeatInfo } from './guards';
 import { BRAND, PUBLIC_DEMO, TEST_CARD } from '../brand';
 import { fetchCustomerWallet, pointsFor, type CustomerWallet, type Voucher } from '../data/customer';
@@ -21,7 +21,10 @@ const emailOk = (s: string) => /^\S+@\S+\.\S+$/.test(s);
 export default function Cart() {
   const { showId = '' } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { booking, session, currentUser } = useStore();
+  const recalc = location.state as { recalculated?: boolean; prevTotal?: number } | null;
+  const [recalcOpen, setRecalcOpen] = useState(!!recalc?.recalculated);
   const ok = useBookingGuard(showId);
   const info = useSeatInfo();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', email2: '' });
@@ -104,6 +107,31 @@ export default function Cart() {
 
   return (
     <CheckoutLayout cinemaName={cinema.name} onBack={() => navigate(`/checkout/${show.cinemaId}/${show.id}/products`)}>
+      {recalcOpen && !isGuest && (
+        <div className="recalc-backdrop" role="dialog" aria-modal="true">
+          <div className="recalc">
+            <div className="recalc-icon"><IconCheck size={28} /></div>
+            <h2>Du bist angemeldet</h2>
+            <p>Deine Bestellung wurde mit deinen Kundenkonditionen neu berechnet. Plätze und Snacks bleiben unverändert.</p>
+            <ul>
+              <li>
+                <span>Gesamtsumme</span>
+                <span>{recalc?.prevTotal !== undefined && recalc.prevTotal !== total && <s>{euro(recalc.prevTotal)}</s>} <b>{euro(total)}</b></span>
+              </li>
+              <li><span>Kundenpreis</span><span>−{euro(MEMBER_TICKET_DISCOUNT)} pro Ticket</span></li>
+              <li>
+                <span>Deine Gutscheine</span>
+                <span>{wallet ? (wallet.vouchers.length ? `${wallet.vouchers.length} verfügbar, unten auswählen` : 'keine verfügbar') : 'werden geladen …'}</span>
+              </li>
+              <li>
+                <span>PLUS-Punkte</span>
+                <span>{wallet ? `+${earned} Punkte (Status ${wallet.loyalty.tier.name})` : 'werden geladen …'}</span>
+              </li>
+            </ul>
+            <button className="btn-primary" onClick={() => setRecalcOpen(false)}>Weiter zur Bestellung <IconChevronRight size={14} /></button>
+          </div>
+        </div>
+      )}
       <h1 className="co-title">Bestellübersicht</h1>
       <div className="co-grid">
         <div className="summary">
@@ -197,6 +225,7 @@ export default function Cart() {
                   {chosen && <s className="old-price">{euro(ticketPrice(t, info.priceOpts) * booking.tickets[t])}</s>}
                   {euro(ticketPrice(t, info.priceOpts) * booking.tickets[t] * (chosen ? 1 - chosen.ticketDiscount : 1))}
                 </span>
+                {!isGuest && <span className="detail">Kundenpreis: −{euro(MEMBER_TICKET_DISCOUNT)} pro Ticket</span>}
                 {chosen && <span className="detail voucher-used">Gutschein „{chosen.title}“ in dieser Buchung eingelöst: −{Math.round(chosen.ticketDiscount * 100)} %</span>}
               </div>
             ))}
@@ -227,6 +256,19 @@ export default function Cart() {
           <h2 style={{ marginBottom: 26 }}>Überprüfe Deine Bestellung</h2>
           {isGuest ? (
             <>
+              <div className="cart-login">
+                <IconUserOutline />
+                <div>
+                  <b>Du hast ein Kundenkonto?</b>
+                  <span>Melde dich an und wir berechnen deine Bestellung mit deinen Konditionen neu: Kundenpreise, Gutscheine und PLUS-Punkte.</span>
+                </div>
+                <button
+                  className="btn-outline"
+                  onClick={() => navigate('/auth', { state: { returnTo: location.pathname, reason: 'cart', prevTotal: total } })}
+                >
+                  Anmelden
+                </button>
+              </div>
               <h3>Buche als Gast</h3>
               <div className="lead">Wenn du als Gast buchst, benötigen wir folgende Daten von dir:</div>
               {input('firstName', 'Vorname')}

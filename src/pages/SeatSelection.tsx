@@ -105,7 +105,7 @@ export default function SeatSelection() {
   const selectable = selectableSeatIds(plan, selected);
   const selSeats = plan.seats.filter((s) => selected.includes(s.id));
   const loge = selSeats.some((s) => s.area === 'loge');
-  const priceOpts = { loge, format: show.format, ultimate: show.label === 'ULTIMATE' };
+  const priceOpts = { loge, format: show.format, ultimate: show.label === 'ULTIMATE', member: session?.kind === 'user' };
 
   // date + time strips: same film in the same cinema
   const sameFilm = showtimes.filter((s) => s.filmId === show.filmId && s.cinemaId === show.cinemaId);

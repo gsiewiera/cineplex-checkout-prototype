@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { SiteHeader } from '../components/Layout';
+import { useStore } from '../state/store';
 import { Poster } from '../components/Art';
 import {
   MONTHS_LONG, cinemas, cities, dayLabel, films, getAuditorium, getCinema, isoDate, parseIso, showtimes, today,
@@ -81,6 +82,13 @@ const CATEGORY_SECTIONS: { title: string; test: (s: Showtime) => boolean }[] = [
 export default function Programm() {
   const { city = 'aachen' } = useParams();
   const navigate = useNavigate();
+  const { session } = useStore();
+  // Login is offered as soon as a showtime is picked (customer prices, vouchers, points).
+  const openShow = (id: string, cin: string) => {
+    const target = `/checkout/${cin}/${id}`;
+    if (session?.kind === 'user') navigate(target);
+    else navigate('/auth', { state: { returnTo: target, reason: 'show' } });
+  };
   const [params, setParams] = useSearchParams();
   const [cinemaFilter, setCinemaFilter] = useState<string | 'all'>('all');
   const [drawer, setDrawer] = useState<null | 'city' | 'calendar' | 'filter'>(null);
@@ -202,7 +210,7 @@ export default function Programm() {
         {view === 'spielzeit' && (
           <>
             {byFilm.map(({ film, list }) => (
-              <FilmRow key={film.id} filmId={film.id} list={list} onPick={(id, cin) => navigate(`/checkout/${cin}/${id}`)} />
+              <FilmRow key={film.id} filmId={film.id} list={list} onPick={(id, cin) => openShow(id, cin)} />
             ))}
             {byFilm.length === 0 && (
               <div className="prog-empty">

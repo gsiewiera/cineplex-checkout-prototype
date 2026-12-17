@@ -277,11 +277,15 @@ export const euro = (n: number) => n.toFixed(2).replace('.', ',') + ' €';
  * Observed on the real site for a 2D Parkett seat: Normal 13,40 €, Handicap 11,90 €.
  * Loge / 3D / ULTIMATE surcharges are assumptions for the prototype.
  */
-export function ticketPrice(type: TicketType, opts: { loge: boolean; format: '2D' | '3D'; ultimate: boolean }): number {
+/** Price advantage per ticket for logged-in customers (prototype example of customer conditions). */
+export const MEMBER_TICKET_DISCOUNT = 1;
+
+export function ticketPrice(type: TicketType, opts: { loge: boolean; format: '2D' | '3D'; ultimate: boolean; member?: boolean }): number {
   let p = type === 'normal' ? 13.4 : 11.9;
   if (opts.loge) p += 1.5;
   if (opts.format === '3D') p += 3;
   if (opts.ultimate) p += 2;
+  if (opts.member) p -= MEMBER_TICKET_DISCOUNT;
   return Math.round(p * 100) / 100;
 }
 
