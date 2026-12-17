@@ -11,6 +11,15 @@ import MyAccount, { MailPreview } from './pages/Account';
 import { Login, Register } from './pages/Auth';
 import './styles.css';
 
+// Optional: load the licensed Proxima Nova from an Adobe Fonts kit (set VITE_ADOBE_FONTS_KIT=xxxxxxx).
+const kit = import.meta.env.VITE_ADOBE_FONTS_KIT as string | undefined;
+if (kit) {
+  const l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = `https://use.typekit.net/${kit}.css`;
+  document.head.appendChild(l);
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <StoreProvider>

@@ -72,10 +72,10 @@ export default function MyAccount() {
         ) : (
           <div className="acc-grid">
             <nav className="acc-nav">
-              <span className="on" style={{ padding: '10px 12px', borderRadius: 6, fontWeight: 700, fontSize: 14 }}>Meine Buchungen</span>
-              <span style={{ padding: '10px 12px', fontSize: 14, fontWeight: 700, opacity: .6 }}>Persönliche Daten</span>
-              <span style={{ padding: '10px 12px', fontSize: 14, fontWeight: 700, opacity: .6 }}>Cineplex PLUS{currentUser?.plusMember ? ` · ${currentUser.plusPoints} Punkte` : ''}</span>
-              <Link to="/" style={{ padding: '10px 12px', fontSize: 14, fontWeight: 700 }}>Zum Programm</Link>
+              <span className="on">Meine Buchungen</span>
+              <span style={{ opacity: .6 }}>Persönliche Daten</span>
+              <span style={{ opacity: .6 }}>Cineplex PLUS{currentUser?.plusMember ? ` · ${currentUser.plusPoints} Punkte` : ''}</span>
+              <Link to="/">Zum Programm</Link>
               {session && <button onClick={() => { logout(); navigate('/'); }}>Abmelden</button>}
             </nav>
             <div>

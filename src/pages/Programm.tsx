@@ -65,7 +65,7 @@ export default function Programm() {
           <div className="right">
             <button className="btn-ghost-sm">Heute</button>
             <button className="btn-ghost-sm"><IconCalendar /> Kalender</button>
-            <b style={{ fontSize: 13, color: '#fff' }}>Programm filtern</b>
+            <span className="filter">Programm filtern</span>
           </div>
         </div>
 
@@ -167,7 +167,7 @@ function FilmRow({ filmId, list, onPick }: { filmId: string; list: typeof showti
         </div>
         {list.length > 9 && !expanded && (
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button className="btn-primary" style={{ width: 'auto', padding: '0 14px', borderRadius: 16 }} onClick={() => setExpanded(true)}>
+            <button className="more-btn" onClick={() => setExpanded(true)}>
               + {list.length - 9} weitere <IconChevronRight size={12} />
             </button>
           </div>

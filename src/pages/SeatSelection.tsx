@@ -11,9 +11,11 @@ import {
 import { buildSeatPlan, createsSingleGap, selectableSeatIds, type Seat } from '../data/seatplan';
 import { TICKET_LABEL, euro, ticketPrice, useStore, type TicketType } from '../state/store';
 
-const PITCH_X = 31;
-const PITCH_Y = 38;
-const SEAT = 26;
+// Original seat-plan units: 16 x 16 seat box, 16 horizontal / 20 vertical pitch, rendered at ~2.55x.
+const PITCH_X = 16;
+const PITCH_Y = 20;
+const SEAT = 16;
+const SCALE = 2.55;
 
 // Seat glyphs drawn in a 100x100 box (sofa shape like the original, own artwork).
 const SOFA = 'M20 32 V29 C20 24 24 20 29 20 H71 C76 20 80 24 80 29 V32 C75 34 71.5 38 71.5 44 V58.5 H28.5 V44 C28.5 38 25 34 20 32 Z M84.4 35.4 C79.7 35.4 75.8 39.3 75.8 44 V62.9 H24.2 V44 C24.2 39.3 20.3 35.4 15.6 35.4 C10.9 35.4 7 39.3 7 44 V71.4 C7 76.1 10.9 80 15.6 80 H84.4 C89.1 80 93 76.1 93 71.4 V44 C93 39.3 89.1 35.4 84.4 35.4 Z';
@@ -155,7 +157,7 @@ export default function SeatSelection() {
               <span>FSK {film.fsk}</span>
               <span>{show.format}</span>
               <span>{formatDateShort(show.date)}</span>
-              <IconInfo size={16} />
+              <IconInfo size={18} />
             </div>
           </div>
 
@@ -186,13 +188,13 @@ export default function SeatSelection() {
               <button onClick={() => setZoom(1)} aria-label="Zurücksetzen"><IconFullscreen /></button>
             </div>
             <div className="hall-viewport">
-              <div className="screen" style={{ width: Math.max(width * zoom, 300), margin: '20px auto 40px' }}>
+              <div className="screen" style={{ width: Math.max(width * SCALE * zoom, 300) }}>
                 <svg viewBox="0 0 560 30" width="100%" height="30" preserveAspectRatio="none">
                   <path d="M2 28 Q280 -8 558 28" stroke="#fff" strokeWidth="2" fill="none" />
                 </svg>
                 Leinwand
               </div>
-              <svg className="seat-svg" width={width * zoom} height={height * zoom} viewBox={`0 0 ${width} ${height}`}>
+              <svg className="seat-svg" width={width * SCALE * zoom} height={height * SCALE * zoom} viewBox={`0 0 ${width} ${height}`}>
                 {plan.seats.map((s) => {
                   const isSel = selected.includes(s.id);
                   const state = isSel ? 'selected' : s.occupied ? 'taken' : 'free';
@@ -235,7 +237,7 @@ export default function SeatSelection() {
                   <span><b>{TICKET_LABEL[t]}</b><span className="p">{euro(ticketPrice(t, priceOpts))}</span></span>
                   <span className="stepper">
                     <button disabled={busy || t === 'normal' || tickets[t] === 0} onClick={() => moveTicket(other, t)} aria-label="weniger"><IconMinusCircle /></button>
-                    <span className="n">{tickets[t]}</span>
+                    <span className={`n ${tickets[t] > 0 ? 'big' : ''}`}>{tickets[t]}</span>
                     <button disabled={busy || t === 'normal' || tickets[other] === 0} onClick={() => moveTicket(t, other)} aria-label="mehr"><IconPlusCircle /></button>
                   </span>
                 </div>

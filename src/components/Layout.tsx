@@ -83,9 +83,9 @@ export function CheckoutLayout({
           {onBack && (
             <button className="back" onClick={onBack} aria-label="Zurück"><IconChevronLeft /></button>
           )}
-          <span className="loc"><IconPin size={16} /> {cinemaName}</span>
+          <span className="loc"><IconPin size={18} /> {cinemaName}</span>
           {remainingSeconds !== null && remainingSeconds > 0 && (
-            <span className="timer"><IconAlarm /> {fmtTimer(remainingSeconds).replace(':', ' : ')}</span>
+            <span className="timer"><IconAlarm /> {fmtTimer(remainingSeconds)}</span>
           )}
           <button className="close" onClick={close} aria-label="Buchung abbrechen"><IconClose /></button>
         </div>
