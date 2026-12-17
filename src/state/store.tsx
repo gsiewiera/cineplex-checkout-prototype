@@ -47,6 +47,10 @@ export interface Order {
   total: number;
   payment: PaymentMethod;
   customer: { firstName: string; lastName: string; email: string; guest: boolean };
+  /** Customer voucher redeemed in this booking (ticket discount in euro). */
+  voucher?: { id: string; code: string; title: string; discount: number } | null;
+  /** Loyalty points earned with this booking. */
+  loyalty?: { tier: string; earned: number; pointsAfter: number } | null;
 }
 
 export interface Mail {

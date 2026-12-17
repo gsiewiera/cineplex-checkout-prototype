@@ -80,3 +80,11 @@ cp /tmp/pages-dist/index.html /tmp/pages-dist/404.html && touch /tmp/pages-dist/
 - **Miejsca:** po „Weiter” na planie sali, jeśli wybrane miejsca są w Parkett, a w Loge jest wolny blok tylu miejsc obok siebie (bez łamania reguły pojedynczych luk), pojawia się pop-up „Gönn dir die Loge!” z ilustracją, miniplanem sali (obecne vs proponowane) i dopłatą +1,50 €/miejsce. „Ja” podmienia miejsca, „Nein” zostawia; w obu przypadkach przejście do Snacks. Logika: `src/data/upsell.ts` (`findSeatUpgrade`).
 - **F&B:** po „Weiter” na Snacks: popcorn/nachos bez napoju → Coca-Cola 0,5l; napój bez przekąski → Popcorn süß normal. „Ja” dodaje produkt do koszyka; w obu przypadkach przejście do Bestellübersicht (`findFnbOffer`).
 - Ilustracje są własne (SVG w `src/components/Upsell.tsx`).
+
+## Gutscheine und Bonusprogramm (zalogowany klient)
+
+Po zalogowaniu koszyk od razu pobiera z konta klienta jego vouchery oraz poziom i punkty w programie lojalnościowym
+(`src/data/customer.ts`: `fetchCustomerWallet()` i `redeemVoucher()`; w prototypie symulowane API na localStorage,
+do podmiany na wywołania HTTP systemu LSI). Klient ma 2 vouchery, wybiera jeden, ceny biletów spadają o 50 %
+i bilety są oznaczone jako objęte voucherem. Baner pokazuje status (Bronze/Silber/Gold) i punkty za ten zakup.
+Użyty voucher znika z konta; na stronie My Account jest przycisk „Prototyp: Gutscheine zurücksetzen”.

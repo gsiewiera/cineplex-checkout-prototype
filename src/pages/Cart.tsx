@@ -1,15 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '../components/Layout';
-import { IconBag, IconCamera, IconChevronRight, IconFilm, IconSpinner, IconTicket, IconUserOutline } from '../components/Icons';
+import { IconBag, IconCamera, IconCheck, IconChevronRight, IconFilm, IconSpinner, IconTicket, IconUserOutline } from '../components/Icons';
 import { formatDateLong, getAuditorium, getCinema, getFilm } from '../data/catalog';
 import { TICKET_LABEL, euro, ticketPrice, useStore, type PaymentMethod, type TicketType } from '../state/store';
 import { useBookingGuard, useSeatInfo } from './guards';
 import { BRAND, PUBLIC_DEMO, TEST_CARD } from '../brand';
+import { fetchCustomerWallet, pointsFor, type CustomerWallet, type Voucher } from '../data/customer';
 
 export interface PendingPayment {
   method: PaymentMethod;
   customer: { firstName: string; lastName: string; email: string; guest: boolean };
+  total: number;
+  voucher: { id: string; code: string; title: string; discount: number } | null;
+  loyalty: { tier: string; earned: number; pointsAfter: number } | null;
 }
 
 const emailOk = (s: string) => /^\S+@\S+\.\S+$/.test(s);
@@ -29,6 +33,19 @@ export default function Cart() {
   const [voucher, setVoucher] = useState('');
   const [voucherMsg, setVoucherMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [wallet, setWallet] = useState<CustomerWallet | null>(null);
+  const [walletError, setWalletError] = useState(false);
+  const [chosen, setChosen] = useState<Voucher | null>(null);
+  const userEmail = session?.kind === 'user' ? currentUser?.email ?? null : null;
+
+  // Vouchers and loyalty status are loaded from the customer account right away.
+  useEffect(() => {
+    if (!userEmail) return;
+    let live = true;
+    setWallet(null);
+    fetchCustomerWallet(userEmail).then((w) => live && setWallet(w)).catch(() => live && setWalletError(true));
+    return () => { live = false; };
+  }, [userEmail]);
 
   if (!ok || !booking || !info) return null;
   const { show, seats } = info;
@@ -43,6 +60,9 @@ export default function Cart() {
     email: !emailOk(form.email) ? 'Bitte gib eine gültige E-Mail-Adresse ein.' : '',
     email2: form.email2 !== form.email || !form.email2 ? 'Die E-Mail-Adressen stimmen nicht überein.' : '',
   };
+  const ticketDiscount = chosen ? Math.round(info.ticketsTotal * chosen.ticketDiscount * 100) / 100 : 0;
+  const total = Math.round((info.total - ticketDiscount) * 100) / 100;
+  const earned = wallet ? pointsFor(total, wallet.loyalty.tier) : 0;
   const customerOk = !isGuest || Object.values(errors).every((e) => !e);
   const cardOk =
     method !== 'kreditkarte' ||
@@ -55,7 +75,13 @@ export default function Cart() {
     const customer = isGuest
       ? { firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim(), guest: true }
       : { firstName: currentUser!.firstName, lastName: currentUser!.lastName, email: currentUser!.email, guest: false };
-    const pending: PendingPayment = { method, customer };
+    const pending: PendingPayment = {
+      method,
+      customer,
+      total,
+      voucher: chosen ? { id: chosen.id, code: chosen.code, title: chosen.title, discount: ticketDiscount } : null,
+      loyalty: !isGuest && wallet ? { tier: wallet.loyalty.tier.name, earned, pointsAfter: wallet.loyalty.points + earned } : null,
+    };
     sessionStorage.setItem('pending-payment', JSON.stringify(pending));
     setTimeout(() => navigate(`/checkout/${show.cinemaId}/${show.id}/payment`), 700);
   };
@@ -112,12 +138,50 @@ export default function Cart() {
               </button>
             </div>
             {voucherMsg && <div style={{ color: '#ff7b6b', fontSize: 12, marginTop: 6 }}>{voucherMsg}</div>}
+            {!isGuest && (
+              <div className="my-vouchers">
+                <h4>Deine Gutscheine</h4>
+                {walletError ? (
+                  <div className="mv-note">Gutscheine konnten nicht geladen werden.</div>
+                ) : !wallet ? (
+                  <div className="mv-note"><IconSpinner size={14} /> Gutscheine werden aus deinem Konto geladen …</div>
+                ) : wallet.vouchers.length === 0 ? (
+                  <div className="mv-note">Du hast aktuell keine Gutscheine.</div>
+                ) : (
+                  <>
+                    <div className="mv-note">Wähle einen Gutschein für diese Buchung. Es kann ein Gutschein pro Buchung eingelöst werden.</div>
+                    <div className="mv-list">
+                      {wallet.vouchers.map((v) => {
+                        const on = chosen?.id === v.id;
+                        return (
+                          <button key={v.id} className={`mv-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setChosen(on ? null : v)}>
+                            <span className="mv-pct">−{Math.round(v.ticketDiscount * 100)} %</span>
+                            <span className="mv-body">
+                              <b>{v.title}</b>
+                              <span>{v.description}</span>
+                              <small>{v.source} · gültig bis {v.validUntil.split('-').reverse().join('.')} · {v.code}</small>
+                            </span>
+                            <span className="mv-state">{on ? <><IconCheck size={14} /> Eingelöst</> : 'Einlösen'}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
             <div className="plus-banner">
               <div className="logo">P</div>
               <div>
-                <b>{BRAND} PLUS Bonusprogramm</b>
-                {currentUser?.plusMember ? (
-                  <p>Für diese Buchung sammelst du {Math.round(info.total * 10)} PLUS-Punkte. Aktueller Stand: {currentUser.plusPoints} Punkte.</p>
+                <b>{BRAND} PLUS Bonusprogramm{!isGuest && wallet ? ` · Status ${wallet.loyalty.tier.name}` : ''}</b>
+                {!isGuest && wallet ? (
+                  <p>
+                    Für diese Buchung erhältst du <b className="pts">+{earned} Punkte</b> ({wallet.loyalty.tier.pointsPerEuro} Punkte pro Euro).
+                    Aktueller Stand: {wallet.loyalty.points} Punkte
+                    {wallet.loyalty.nextTier ? `, noch ${Math.max(0, wallet.loyalty.nextTier.minPoints - wallet.loyalty.points - earned)} Punkte bis ${wallet.loyalty.nextTier.name}.` : '.'}
+                  </p>
+                ) : !isGuest && !walletError ? (
+                  <p>Dein Status wird geladen …</p>
                 ) : (
                   <p>Du nimmst noch nicht am {BRAND} PLUS Bonusprogramm teil. Melde dich in der {BRAND} App an, um alle Vorteile zu nutzen und tolle Belohnungen zu erhalten!</p>
                 )}
@@ -130,11 +194,16 @@ export default function Cart() {
             {(['normal', 'handicap'] as TicketType[]).filter((t) => booking.tickets[t] > 0).map((t) => (
               <div className="sum-line" key={t}>
                 <span>{booking.tickets[t]}x</span><span>{TICKET_LABEL[t]}</span>
-                <span>{euro(ticketPrice(t, info.priceOpts) * booking.tickets[t])}</span>
+                <span>
+                  {chosen && <s className="old-price">{euro(ticketPrice(t, info.priceOpts) * booking.tickets[t])}</s>}
+                  {euro(ticketPrice(t, info.priceOpts) * booking.tickets[t] * (chosen ? 1 - chosen.ticketDiscount : 1))}
+                </span>
+                {chosen && <span className="detail voucher-used">Gutschein „{chosen.title}“ in dieser Buchung eingelöst: −{Math.round(chosen.ticketDiscount * 100)} %</span>}
               </div>
             ))}
             <div className="dotted" />
-            <div className="subtotal">Summe Tickets <span>{euro(info.ticketsTotal)}</span></div>
+            {chosen && <div className="subtotal discount">Gutschein-Rabatt <span>−{euro(ticketDiscount)}</span></div>}
+            <div className="subtotal">Summe Tickets <span>{euro(info.ticketsTotal - ticketDiscount)}</span></div>
           </section>
           {booking.items.length > 0 && (
             <section className="sum-block">
@@ -151,7 +220,7 @@ export default function Cart() {
           )}
           <div className="grand">
             <div><b>Gesamtsumme</b><small>inkl. gesetzlicher Mehrwertsteuer</small></div>
-            <b>{euro(info.total)}</b>
+            <b>{euro(total)}</b>
           </div>
         </div>
 

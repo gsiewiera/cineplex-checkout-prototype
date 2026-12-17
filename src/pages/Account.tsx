@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { SiteHeader } from '../components/Layout';
 import { FakeQr } from '../components/Art';
@@ -5,6 +6,7 @@ import { IconCheck, IconHeart, IconLogout, IconMail, IconTicket, IconUser } from
 import { formatDateLong, getAuditorium, getCinema, getFilm, getShowtime } from '../data/catalog';
 import { TICKET_LABEL, euro, useStore, type Order } from '../state/store';
 import { BRAND } from '../brand';
+import { fetchCustomerWallet, resetWallet, type CustomerWallet } from '../data/customer';
 
 function seatText(o: Order) {
   const rows = new Map<number, number[]>();
@@ -29,6 +31,8 @@ function OrderCard({ o }: { o: Order }) {
           {seatText(o)}<br />
           {o.tickets.map((t) => `${t.qty}x ${TICKET_LABEL[t.type]}`).join(', ')}
           {o.items.length > 0 && <> · {o.items.map((i) => `${i.qty}x ${i.name}`).join(', ')}</>}<br />
+          {o.voucher && <><span className="voucher-used">Gutschein „{o.voucher.title}“ eingelöst: −{euro(o.voucher.discount)}</span><br /></>}
+          {o.loyalty && <>PLUS-Punkte: +{o.loyalty.earned} (Status {o.loyalty.tier}, Stand {o.loyalty.pointsAfter})<br /></>}
           Buchungsnummer: <b>{o.bookingNumber}</b> · Gesamt: <b>{euro(o.total)}</b>
         </div>
         <div className="actions">
@@ -40,16 +44,17 @@ function OrderCard({ o }: { o: Order }) {
   );
 }
 
-function PlusCard({ points }: { points?: number }) {
+function PlusCard({ wallet }: { wallet: CustomerWallet | null }) {
+  const l = wallet?.loyalty;
   return (
     <div className="acc-plus">
       <div className="logo">P</div>
       <div>
         <h2>{BRAND} PLUS Bonusprogramm</h2>
-        {points !== undefined ? (
-          <p>Du bist {BRAND} PLUS Mitglied. Dein aktueller Punktestand: {points} Punkte.</p>
+        {l ? (
+          <p>Status <b>{l.tier.name}</b> · {l.points} Punkte{l.nextTier ? ` · noch ${l.nextTier.minPoints - l.points} Punkte bis ${l.nextTier.name}` : ''}.</p>
         ) : (
-          <p>Du nimmst noch nicht am {BRAND} PLUS Bonusprogramm teil. Melde dich in der {BRAND} App an, um alle Vorteile zu nutzen und tolle Belohnungen zu erhalten!</p>
+          <p>Dein Status wird geladen …</p>
         )}
         <span className="more">MEHR INFOS</span>
       </div>
@@ -63,6 +68,15 @@ export default function MyAccount() {
   const { orders, currentUser, logout } = useStore();
   const newId = params.get('order');
   const newOrder = orders.find((o) => o.id === newId);
+  const [wallet, setWallet] = useState<CustomerWallet | null>(null);
+  const [walletKey, setWalletKey] = useState(0);
+  const email = currentUser?.email;
+  useEffect(() => {
+    if (!email) return;
+    let live = true;
+    fetchCustomerWallet(email).then((w) => live && setWallet(w));
+    return () => { live = false; };
+  }, [email, walletKey, orders.length]);
 
   const mine = currentUser ? orders.filter((o) => o.customer.email === currentUser.email) : newOrder ? [newOrder] : [];
   const next = mine
@@ -117,12 +131,36 @@ export default function MyAccount() {
                   <span><IconUser size={20} /> Accountinformationen</span>
                 </nav>
                 <button className="acc-btn acc-logout" onClick={() => { logout(); navigate('/aachen/programm'); }}>AUSLOGGEN <IconLogout size={16} /></button>
-                <PlusCard points={currentUser.plusMember ? currentUser.plusPoints : undefined} />
+                <PlusCard wallet={wallet} />
               </div>
             </div>
             <section className="acc-section" id="historie">
               <h2>Buchungshistorie</h2>
               {mine.length === 0 ? <p>Du hast noch keine Buchungen.</p> : mine.map((o) => <OrderCard key={o.id} o={o} />)}
+            </section>
+            <section className="acc-section" id="gutscheine">
+              <h2>Deine Gutscheine</h2>
+              {!wallet ? <p>Gutscheine werden geladen …</p> : wallet.vouchers.length === 0 ? (
+                <p>Du hast aktuell keine Gutscheine.</p>
+              ) : (
+                <div className="mv-list" style={{ maxWidth: 686 }}>
+                  {wallet.vouchers.map((v) => (
+                    <div key={v.id} className="mv-card" style={{ cursor: 'default' }}>
+                      <span className="mv-pct">−{Math.round(v.ticketDiscount * 100)} %</span>
+                      <span className="mv-body">
+                        <b>{v.title}</b>
+                        <span>{v.description}</span>
+                        <small>{v.source} · gültig bis {v.validUntil.split('-').reverse().join('.')} · {v.code}</small>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {wallet && wallet.vouchers.length < 2 && (
+                <button className="btn-outline" style={{ marginTop: 14 }} onClick={() => { resetWallet(currentUser.email); setWalletKey((k) => k + 1); }}>
+                  Prototyp: Gutscheine zurücksetzen
+                </button>
+              )}
             </section>
             <section className="acc-section">
               <h2>Deine Merkliste</h2>
@@ -197,12 +235,16 @@ export function MailPreview() {
                 {o.items.map((i) => (
                   <tr key={i.key}><td style={td}>{i.qty}x {i.name}{i.detail ? <><br /><span style={{ color: '#777', fontSize: 12 }}>{i.detail}</span></> : null}</td><td style={{ ...td, textAlign: 'right' }}>{euro(i.unitPrice * i.qty)}</td></tr>
                 ))}
+                {o.voucher && (
+                  <tr><td style={{ ...td, color: '#1a8a3a' }}>Gutschein „{o.voucher.title}“ ({o.voucher.code})</td><td style={{ ...td, textAlign: 'right', color: '#1a8a3a' }}>−{euro(o.voucher.discount)}</td></tr>
+                )}
                 <tr><td style={{ ...td, fontWeight: 800, borderBottom: 'none' }}>Gesamtsumme (inkl. MwSt.)</td><td style={{ ...td, textAlign: 'right', fontWeight: 800, borderBottom: 'none' }}>{euro(o.total)}</td></tr>
               </tbody>
             </table>
             <p style={{ fontSize: 13, color: '#666', marginTop: 24 }}>
               Bezahlt mit: {o.payment === 'kreditkarte' ? 'Kreditkarte' : o.payment === 'paypal' ? 'PayPal' : 'Wero'}.
               {o.items.length > 0 && ' Deine Snacks & Getränke erhältst du an der Theke gegen Vorlage des QR-Codes.'}
+              {o.loyalty && ` Mit dieser Buchung hast du ${o.loyalty.earned} PLUS-Punkte gesammelt (Status ${o.loyalty.tier}, neuer Stand: ${o.loyalty.pointsAfter} Punkte).`}
             </p>
             <p style={{ fontSize: 13, color: '#666' }}>Viel Spaß im Kino!</p>
           </div>
