@@ -26,7 +26,7 @@ export function useSeatInfo() {
     const plan = buildSeatPlan(show, getAuditorium(show.auditoriumId));
     const seats = plan.seats.filter((s) => booking.seats.includes(s.id)).sort((a, b) => a.number - b.number);
     const loge = seats.some((s) => s.area === 'loge');
-    const priceOpts = { loge, format: show.format, ultimate: show.label === 'ULTIMATE', member };
+    const priceOpts = { loge, format: show.format, ultimate: show.label === 'ULTIMATE', member, showId: show.id };
     const ticketsTotal =
       ticketPrice('normal', priceOpts) * booking.tickets.normal + ticketPrice('handicap', priceOpts) * booking.tickets.handicap;
     const itemsTotal = booking.items.reduce((s, i) => s + i.unitPrice * i.qty, 0);

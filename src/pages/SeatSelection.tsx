@@ -9,7 +9,7 @@ import {
   WEEKDAYS_SHORT, formatDateShort, getAuditorium, getCinema, getFilm, getShowtime, parseIso, showtimes,
 } from '../data/catalog';
 import { buildSeatPlan, createsSingleGap, selectableSeatIds, type Seat } from '../data/seatplan';
-import { HELIOS, hasOccupancy, refreshOccupancy } from '../data/helios';
+import { HELIOS, fetchTickets, hasOccupancy, hasTickets, heliosTicket, refreshOccupancy } from '../data/helios';
 import { TICKET_LABEL, euro, ticketPrice, useStore, type TicketType } from '../state/store';
 import { LOGE_SURCHARGE, findSeatUpgrade } from '../data/upsell';
 import { ComfortSeatArt, MiniSeatMap, UpsellModal } from '../components/Upsell';
@@ -66,9 +66,9 @@ function SeatGlyph({ seat, state, dim, onClick }: {
       className={`seat ${onClick ? 'clickable' : ''} ${dim ? 'dim' : ''}`}
       transform={`translate(${x} ${y})`}
       onClick={onClick}
-      data-name={`Reihe ${seat.row}, Platz ${seat.number}`}
+      data-name={`Reihe ${seat.row}, Platz ${seat.label ?? seat.number}`}
     >
-      <title>{`Reihe ${seat.row}, Platz ${seat.number}`}</title>
+      <title>{`Reihe ${seat.row}, Platz ${seat.label ?? seat.number}`}</title>
       <rect width={SEAT} height={SEAT} fill="#fff" fillOpacity={0} />
       <g transform={`scale(${SEAT / 100})`}>{body}</g>
     </g>
@@ -105,6 +105,15 @@ export default function SeatSelection() {
     return () => { live = false; clearInterval(t); };
   }, [show]);
 
+  // Helios mode: live ticket prices for the first selected seat (read-only).
+  const firstSeat = booking?.showId === show?.id ? booking?.seats[0] : undefined;
+  useEffect(() => {
+    if (!HELIOS || !show || !firstSeat || hasTickets(show.id)) return;
+    let live = true;
+    fetchTickets(show.cinemaId, show.id, firstSeat).then(() => live && setOccTick((t) => t + 1)).catch(() => {});
+    return () => { live = false; };
+  }, [show, firstSeat]);
+
   const auditorium = show ? getAuditorium(show.auditoriumId) : null;
   // seats sold in this prototype show up as occupied
   const soldHere = useMemo(() => orders.filter((o) => o.showId === showId).flatMap((o) => o.seats), [orders, showId]);
@@ -130,7 +139,7 @@ export default function SeatSelection() {
   const selectable = selectableSeatIds(plan, selected);
   const selSeats = plan.seats.filter((s) => selected.includes(s.id));
   const loge = selSeats.some((s) => s.area === 'loge');
-  const priceOpts = { loge, format: show.format, ultimate: show.label === 'ULTIMATE', member: session?.kind === 'user' };
+  const priceOpts = { loge, format: show.format, ultimate: show.label === 'ULTIMATE', member: session?.kind === 'user', showId: show.id };
 
   // date + time strips: same film in the same cinema
   const sameFilm = showtimes.filter((s) => s.filmId === show.filmId && s.cinemaId === show.cinemaId);
@@ -307,11 +316,14 @@ export default function SeatSelection() {
           {total === 0 ? (
             <div className="hint">Wähle einen Sitzplatz aus</div>
           ) : (
-            (['normal', 'handicap'] as TicketType[]).map((t) => {
+            (['normal', 'handicap'] as TicketType[])
+              // Helios mode: hide the second row when the screening has only one ticket type
+              .filter((t) => !(HELIOS && t === 'handicap' && heliosTicket(show.id, 'normal')?.id === heliosTicket(show.id, 'handicap')?.id && tickets.handicap === 0))
+              .map((t) => {
               const other: TicketType = t === 'normal' ? 'handicap' : 'normal';
               return (
                 <div className="tt-row" key={t}>
-                  <span><b>{TICKET_LABEL[t]}</b><span className="p">{euro(ticketPrice(t, priceOpts))}</span></span>
+                  <span><b>{(HELIOS && heliosTicket(show.id, t)?.name) || TICKET_LABEL[t]}</b><span className="p">{euro(ticketPrice(t, priceOpts))}</span></span>
                   <span className="stepper">
                     <button disabled={busy || t === 'normal' || tickets[t] === 0} onClick={() => moveTicket(other, t)} aria-label="weniger"><IconMinusCircle /></button>
                     <span className={`n ${tickets[t] > 0 ? 'big' : ''}`}>{tickets[t]}</span>

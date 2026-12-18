@@ -6,15 +6,19 @@ import { IconCheck, IconHeart, IconLogout, IconMail, IconTicket, IconUser } from
 import { formatDateLong, getAuditorium, getCinema, getFilm, getShowtime } from '../data/catalog';
 import { TICKET_LABEL, euro, useStore, type Order } from '../state/store';
 import { BRAND } from '../brand';
+import { buildSeatPlan } from '../data/seatplan';
 import { fetchCustomerWallet, resetWallet, type CustomerWallet } from '../data/customer';
 
 function seatText(o: Order) {
-  const rows = new Map<number, number[]>();
+  const rows = new Map<number, (number | string)[]>();
+  const show = getShowtime(o.showId);
+  const plan = show ? buildSeatPlan(show, getAuditorium(show.auditoriumId)) : null;
   o.seats.forEach((id) => {
-    const [r, n] = id.split('-').map(Number);
-    rows.set(r, [...(rows.get(r) ?? []), n]);
+    const seat = plan?.seats.find((s) => s.id === id);
+    const [r, n] = seat ? [seat.row, seat.label ?? seat.number] : id.split('-').map(Number);
+    rows.set(r as number, [...(rows.get(r as number) ?? []), n]);
   });
-  return [...rows.entries()].map(([r, ns]) => `Reihe ${r}, Sitz ${ns.sort((a, b) => a - b).join(', ')}`).join(' · ');
+  return [...rows.entries()].map(([r, ns]) => `Reihe ${r}, Sitz ${ns.join(', ')}`).join(' · ');
 }
 
 function OrderCard({ o }: { o: Order }) {

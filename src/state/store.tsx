@@ -1,3 +1,4 @@
+import { HELIOS, heliosTicket } from '../data/helios';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 // ---------------------------------------------------------------------------
@@ -271,7 +272,7 @@ export function useStore(): Store {
 // Pricing
 // ---------------------------------------------------------------------------
 
-export const euro = (n: number) => n.toFixed(2).replace('.', ',') + ' €';
+export const euro = (n: number) => n.toFixed(2).replace('.', ',') + (HELIOS ? ' zł' : ' €');
 
 /**
  * Observed on the real site for a 2D Parkett seat: Normal 13,40 €, Handicap 11,90 €.
@@ -280,7 +281,11 @@ export const euro = (n: number) => n.toFixed(2).replace('.', ',') + ' €';
 /** Price advantage per ticket for logged-in customers (prototype example of customer conditions). */
 export const MEMBER_TICKET_DISCOUNT = 1;
 
-export function ticketPrice(type: TicketType, opts: { loge: boolean; format: '2D' | '3D'; ultimate: boolean; member?: boolean }): number {
+export function ticketPrice(type: TicketType, opts: { loge: boolean; format: '2D' | '3D'; ultimate: boolean; member?: boolean; showId?: string }): number {
+  if (HELIOS && opts.showId) {
+    const t = heliosTicket(opts.showId, type);
+    if (t) return Math.round((t.priceWithMandatoryExtraFees - (opts.member ? MEMBER_TICKET_DISCOUNT : 0)) * 100) / 100;
+  }
   let p = type === 'normal' ? 13.4 : 11.9;
   if (opts.loge) p += 1.5;
   if (opts.format === '3D') p += 3;

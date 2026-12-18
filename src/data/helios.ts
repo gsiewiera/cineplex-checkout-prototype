@@ -70,7 +70,10 @@ async function get<T>(path: string): Promise<T> {
   return (await r.json()) as T;
 }
 
+interface HTicket { id: string; name: string; price: number; priceWithMandatoryExtraFees: number; seatId: string }
+
 const screens = new Map<string, HScreen>();
+const tickets = new Map<string, HTicket[]>();
 const occupancy = new Map<string, Set<string>>();
 
 const FSK = [0, 6, 12, 16, 18] as const;
@@ -192,7 +195,8 @@ export function buildHeliosPlan(show: Showtime, extraOccupied: string[]): SeatPl
       id: s.id,
       // grid row; the legends of Helios rows are 1..n from the screen as well
       row: rowIndex.get(s.rowId) ?? 1,
-      number: Number(s.symbol) || 0,
+      number: parseInt(s.symbol.replace(/\D/g, ''), 10) || 0,
+      label: /^\d+$/.test(s.symbol) ? undefined : s.symbol,
       col: colCoord.get(s.colId) ?? 0,
       area: couch.has(s.id) ? 'loge' : 'parkett',
       wheelchair: s.wheelchairSeat,
@@ -203,4 +207,27 @@ export function buildHeliosPlan(show: Showtime, extraOccupied: string[]): SeatPl
     cols: Math.max(0, ...screen.cols.map((c) => c.coordinate)) + 1,
     seats,
   };
+}
+
+/**
+ * Live ticket prices (read-only). Helios only returns prices for concrete seats, so the
+ * prototype asks for the first selected seat. Prices include the mandatory extra fees
+ * (e.g. Dream surcharge, online fee).
+ */
+export async function fetchTickets(cinemaId: string, screeningId: string, seatId: string): Promise<void> {
+  const list = await get<HTicket[]>(`/cinema/${cinemaId}/screening/${screeningId}/tickets?seatIds=${seatId}`);
+  if (list.length) tickets.set(screeningId, list);
+}
+
+export function hasTickets(screeningId: string) {
+  return tickets.has(screeningId);
+}
+
+/** 'normal' = first (standard) ticket, 'handicap' = cheapest reduced ticket, if any. */
+export function heliosTicket(screeningId: string, type: 'normal' | 'handicap'): HTicket | null {
+  const list = tickets.get(screeningId);
+  if (!list?.length) return null;
+  if (type === 'normal') return list[0];
+  const others = list.slice(1).sort((a, b) => a.priceWithMandatoryExtraFees - b.priceWithMandatoryExtraFees);
+  return others[0] ?? list[0];
 }

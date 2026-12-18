@@ -148,7 +148,7 @@ export default function Cart() {
               {cinema.name}<br />
               Saal: {auditorium.name}<br />
               Reihe: {seatRows.join(', ')}<br />
-              Sitz: {seats.map((s) => s.number).join(', ')}
+              Sitz: {seats.map((s) => s.label ?? s.number).join(', ')}
             </div>
           </section>
           <section>

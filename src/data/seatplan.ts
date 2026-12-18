@@ -7,6 +7,8 @@ export interface Seat {
   id: string; // `${row}-${number}`
   row: number;
   number: number;
+  /** Seat label when it is not a plain number (e.g. Helios wheelchair places 'N1'). */
+  label?: string;
   /** Column in the grid (0 = leftmost). Seat numbers run right-to-left, like the original. */
   col: number;
   area: SeatArea;
