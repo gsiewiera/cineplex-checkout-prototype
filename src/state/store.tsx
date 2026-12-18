@@ -1,4 +1,5 @@
-import { HELIOS, heliosTicket } from '../data/helios';
+import { LIVE, LIVE_CURRENCY, LSI_TEST, liveTicket } from '../data/live';
+import { deleteOrder, lsiLogout } from '../data/lsiOrder';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 // ---------------------------------------------------------------------------
@@ -101,6 +102,7 @@ interface Store extends PersistedState {
   currentUser: User | null;
   // auth
   login: (email: string, password: string) => boolean;
+  loginExternal: (u: { email: string; firstName: string; lastName: string }) => void;
   register: (u: Omit<User, 'plusMember' | 'plusPoints'>) => string | null;
   continueAsGuest: () => void;
   logout: () => void;
@@ -135,8 +137,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return s && s.kind === 'user' ? state.users.find((u) => u.email === s.email) ?? null : null;
   }, [state.session, state.users]);
 
+  /** Customer authenticated by an external system (LSI Test server). */
+  const loginExternal = useCallback((u: { email: string; firstName: string; lastName: string }) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.some((x) => x.email.toLowerCase() === u.email.toLowerCase())
+        ? s.users
+        : [...s.users, { ...u, password: '', plusMember: false, plusPoints: 0 }],
+      session: { kind: 'user', email: u.email },
+    }));
+  }, []);
+
   const login = useCallback((email: string, password: string) => {
-    const u = state.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.password === password);
+    const u = state.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && !!x.password && x.password === password);
     if (!u) return false;
     setState((s) => ({ ...s, session: { kind: 'user', email: u.email } }));
     return true;
@@ -149,11 +162,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [state.users]);
 
   const continueAsGuest = useCallback(() => setState((s) => ({ ...s, session: { kind: 'guest' } })), []);
-  const logout = useCallback(() => setState((s) => ({ ...s, session: null })), []);
+  const logout = useCallback(() => {
+    if (LSI_TEST) lsiLogout();
+    setState((s) => ({ ...s, session: null }));
+  }, []);
 
   const startBooking = useCallback((showId: string) => {
     setState((s) => {
       if (s.booking && s.booking.showId === showId) return s;
+      if (LSI_TEST) void deleteOrder();
       return { ...s, booking: { showId, seats: [], tickets: { normal: 0, handicap: 0 }, items: [], reservedAt: null } };
     });
   }, []);
@@ -209,7 +226,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const cancelBooking = useCallback(() => setState((s) => ({ ...s, booking: null })), []);
+  const cancelBooking = useCallback(() => {
+    if (LSI_TEST) void deleteOrder(); // release the seats on the test server
+    setState((s) => ({ ...s, booking: null }));
+  }, []);
 
   const placeOrder = useCallback((o: Omit<Order, 'id' | 'bookingNumber' | 'createdAt'>) => {
     const id = Math.random().toString(36).slice(2, 10).toUpperCase();
@@ -246,6 +266,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ...state,
     currentUser,
     login,
+    loginExternal,
     register,
     continueAsGuest,
     logout,
@@ -272,7 +293,7 @@ export function useStore(): Store {
 // Pricing
 // ---------------------------------------------------------------------------
 
-export const euro = (n: number) => n.toFixed(2).replace('.', ',') + (HELIOS ? ' zł' : ' €');
+export const euro = (n: number) => n.toFixed(2).replace('.', ',') + ' ' + LIVE_CURRENCY;
 
 /**
  * Observed on the real site for a 2D Parkett seat: Normal 13,40 €, Handicap 11,90 €.
@@ -282,8 +303,8 @@ export const euro = (n: number) => n.toFixed(2).replace('.', ',') + (HELIOS ? ' 
 export const MEMBER_TICKET_DISCOUNT = 1;
 
 export function ticketPrice(type: TicketType, opts: { loge: boolean; format: '2D' | '3D'; ultimate: boolean; member?: boolean; showId?: string }): number {
-  if (HELIOS && opts.showId) {
-    const t = heliosTicket(opts.showId, type);
+  if (LIVE && opts.showId) {
+    const t = liveTicket(opts.showId, type);
     if (t) return Math.round((t.priceWithMandatoryExtraFees - (opts.member ? MEMBER_TICKET_DISCOUNT : 0)) * 100) / 100;
   }
   let p = type === 'normal' ? 13.4 : 11.9;

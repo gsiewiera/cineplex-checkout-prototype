@@ -11,6 +11,8 @@ import { TICKET_LABEL, euro, ticketPrice, useStore, type TicketType } from '../s
 import { useBookingGuard, useSeatInfo } from './guards';
 import { findFnbOffer, type FnbOffer } from '../data/upsell';
 import { ComboArt, UpsellModal } from '../components/Upsell';
+import { LSI_TEST } from '../data/live';
+import LsiProducts from './LsiProducts';
 
 type Wizard =
   | { kind: 'menu'; product: Product; step: number; picks: { id: string; name: string; kind: string }[] }
@@ -42,6 +44,7 @@ export default function Products() {
   const show = getShowtime(showId);
   if (!ok || !show || !booking) return null;
   const cinema = getCinema(cinemaId || show.cinemaId);
+  if (LSI_TEST) return <LsiProducts show={show} cinemaName={cinema.name} />;
 
   const open = (p: Product) => {
     window.scrollTo({ top: 0 });

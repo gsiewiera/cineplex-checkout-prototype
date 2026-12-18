@@ -8,8 +8,11 @@ import {
 import {
   WEEKDAYS_SHORT, formatDateShort, getAuditorium, getCinema, getFilm, getShowtime, parseIso, showtimes,
 } from '../data/catalog';
+import { lsiOrderState, syncSeats, useLsiOrder } from '../data/lsiOrder';
+
+const lsiOrderSeats = () => lsiOrderState().order?.screeningItems.map((s) => s.seatId) ?? [];
 import { buildSeatPlan, createsSingleGap, selectableSeatIds, type Seat } from '../data/seatplan';
-import { HELIOS, fetchTickets, hasOccupancy, hasTickets, heliosTicket, refreshOccupancy } from '../data/helios';
+import { LSI_TEST, LIVE, fetchTickets, hasOccupancy, hasTickets, liveTicket, refreshOccupancy } from '../data/live';
 import { TICKET_LABEL, euro, ticketPrice, useStore, type TicketType } from '../state/store';
 import { LOGE_SURCHARGE, findSeatUpgrade } from '../data/upsell';
 import { ComfortSeatArt, MiniSeatMap, UpsellModal } from '../components/Upsell';
@@ -95,7 +98,7 @@ export default function SeatSelection() {
   const [occTick, setOccTick] = useState(0);
   const [occError, setOccError] = useState(false);
   useEffect(() => {
-    if (!HELIOS || !show) return;
+    if (!LIVE || !show) return;
     let live = true;
     const load = () => refreshOccupancy(show.cinemaId, show.id)
       .then(() => live && setOccTick((t) => t + 1))
@@ -108,19 +111,37 @@ export default function SeatSelection() {
   // Helios mode: live ticket prices for the first selected seat (read-only).
   const firstSeat = booking?.showId === show?.id ? booking?.seats[0] : undefined;
   useEffect(() => {
-    if (!HELIOS || !show || !firstSeat || hasTickets(show.id)) return;
+    if (!LIVE || !show || !firstSeat || hasTickets(show.id)) return;
     let live = true;
     fetchTickets(show.cinemaId, show.id, firstSeat).then(() => live && setOccTick((t) => t + 1)).catch(() => {});
     return () => { live = false; };
   }, [show, firstSeat]);
 
+  // LSI Test mode: the selection is mirrored into a real basket on the test server (seat lock).
+  const lsi = useLsiOrder();
+  const selKey = booking?.showId === show?.id ? `${booking?.seats.join(',')}|${booking?.tickets.normal}` : '';
+  useEffect(() => {
+    if (!LSI_TEST || !show || booking?.showId !== show.id) return;
+    const t = setTimeout(() => {
+      syncSeats(show.cinemaId, show.id, booking.seats, booking.tickets.normal)
+        .catch((e) => {
+          setToast(`Testserver: ${(e as Error).message}`);
+          // fall back to what the server really holds
+          setSeats((lsiOrderSeats()));
+          refreshOccupancy(show.cinemaId, show.id).then(() => setOccTick((n) => n + 1)).catch(() => {});
+        });
+    }, 250);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selKey]);
+
   const auditorium = show ? getAuditorium(show.auditoriumId) : null;
-  // seats sold in this prototype show up as occupied
-  const soldHere = useMemo(() => orders.filter((o) => o.showId === showId).flatMap((o) => o.seats), [orders, showId]);
+  // seats sold in this prototype show up as occupied (not in LSI Test mode: the server knows)
+  const soldHere = useMemo(() => (LSI_TEST ? [] : orders.filter((o) => o.showId === showId).flatMap((o) => o.seats)), [orders, showId]);
   const plan = useMemo(
     () => (show && auditorium ? buildSeatPlan(show, auditorium, soldHere) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [show, auditorium, soldHere, occTick],
+    [show, auditorium, soldHere, occTick, lsi.order],
   );
 
   const [upgrade, setUpgrade] = useState<Seat[] | null>(null);
@@ -129,7 +150,7 @@ export default function SeatSelection() {
   if (!show || !plan || !auditorium) {
     return <div className="co-main"><p>Vorstellung nicht gefunden.</p></div>;
   }
-  if (HELIOS && !hasOccupancy(show.id)) {
+  if (LIVE && !hasOccupancy(show.id)) {
     return <div className="co-main"><p style={{ padding: 40 }}>{occError ? 'Die Saalbelegung konnte nicht von Helios geladen werden.' : 'Saalbelegung wird live von Helios geladen …'}</p></div>;
   }
   const film = getFilm(show.filmId);
@@ -318,12 +339,12 @@ export default function SeatSelection() {
           ) : (
             (['normal', 'handicap'] as TicketType[])
               // Helios mode: hide the second row when the screening has only one ticket type
-              .filter((t) => !(HELIOS && t === 'handicap' && heliosTicket(show.id, 'normal')?.id === heliosTicket(show.id, 'handicap')?.id && tickets.handicap === 0))
+              .filter((t) => !(LIVE && t === 'handicap' && liveTicket(show.id, 'normal')?.id === liveTicket(show.id, 'handicap')?.id && tickets.handicap === 0))
               .map((t) => {
               const other: TicketType = t === 'normal' ? 'handicap' : 'normal';
               return (
                 <div className="tt-row" key={t}>
-                  <span><b>{(HELIOS && heliosTicket(show.id, t)?.name) || TICKET_LABEL[t]}</b><span className="p">{euro(ticketPrice(t, priceOpts))}</span></span>
+                  <span><b>{(LIVE && liveTicket(show.id, t)?.name) || TICKET_LABEL[t]}</b><span className="p">{euro(ticketPrice(t, priceOpts))}</span></span>
                   <span className="stepper">
                     <button disabled={busy || t === 'normal' || tickets[t] === 0} onClick={() => moveTicket(other, t)} aria-label="weniger"><IconMinusCircle /></button>
                     <span className={`n ${tickets[t] > 0 ? 'big' : ''}`}>{tickets[t]}</span>
@@ -336,7 +357,7 @@ export default function SeatSelection() {
           <div className="spacer" />
           <button
             className="btn-primary"
-            disabled={total === 0 && !busy}
+            disabled={(total === 0 && !busy) || (LSI_TEST && lsi.busy)}
             onClick={() => {
               if (createsSingleGap(plan, selected)) {
                 setToast('Es dürfen keine Einzelplatz-Lücken entstehen');

@@ -11,7 +11,8 @@ import MyAccount, { MailPreview } from './pages/Account';
 import { Login, Register } from './pages/Auth';
 import './styles.css';
 import { PUBLIC_DEMO } from './brand';
-import { HELIOS, HELIOS_CITY, loadHelios, setDataSource, type DataSource } from './data/helios';
+import { DATA_SOURCE, LIVE, LIVE_LABEL, LSI_TEST, loadLive, setDataSource, type DataSource } from './data/live';
+import { deleteOrder } from './data/lsiOrder';
 
 // Optional: load the licensed Proxima Nova from an Adobe Fonts kit (set VITE_ADOBE_FONTS_KIT=xxxxxxx).
 const kit = import.meta.env.VITE_ADOBE_FONTS_KIT as string | undefined;
@@ -26,7 +27,9 @@ if (kit) {
  * Prototype only: starts the whole flow from scratch (logged out, no booking, no orders,
  * vouchers and points back to the start). Registered accounts are kept so they can log in again.
  */
-function freshStart() {
+async function freshStart() {
+  // an open basket on the LSI test server is deleted first, so its seats are released
+  await Promise.race([deleteOrder(), new Promise((r) => setTimeout(r, 3000))]);
   const KEY = 'kino-prototype-state-v1';
   let users: unknown[] | undefined;
   try { users = JSON.parse(localStorage.getItem(KEY) || '{}').users; } catch { /* ignore */ }
@@ -38,9 +41,10 @@ function freshStart() {
 }
 
 /** Switches between the demo catalogue and the read-only Helios data and starts afresh. */
-function switchData(mode: DataSource) {
+async function switchData(mode: DataSource) {
+  await Promise.race([deleteOrder(), new Promise((r) => setTimeout(r, 3000))]);
   setDataSource(mode);
-  freshStart();
+  void freshStart();
 }
 
 const banner = PUBLIC_DEMO && (
@@ -48,10 +52,11 @@ const banner = PUBLIC_DEMO && (
     PROTOTYP LSI – keine echte Kinoseite. Es werden keine Zahlungen ausgeführt und keine Daten übertragen.
     <span className="demo-src">
       Daten:
-      <button className={HELIOS ? '' : 'on'} onClick={() => HELIOS && switchData('demo')}>Demo</button>
-      <button className={HELIOS ? 'on' : ''} onClick={() => !HELIOS && switchData('helios')}>Helios live (nur Lesen)</button>
+      {([['demo', 'Demo'], ['helios', 'Helios live (nur Lesen)'], ['lsitest', 'LSI Test (live)']] as [DataSource, string][]).map(([m, l]) => (
+        <button key={m} className={DATA_SOURCE === m ? 'on' : ''} onClick={() => DATA_SOURCE !== m && switchData(m)}>{l}</button>
+      ))}
     </span>
-    <button className="demo-reset" onClick={freshStart}>↻ Neue Sitzung</button>
+    <button className="demo-reset" onClick={() => void freshStart()}>↻ Neue Sitzung</button>
   </div>
 );
 
@@ -83,14 +88,15 @@ function renderApp() {
 );
 }
 
-if (HELIOS) {
-  root.render(<div className="helios-loading">Helios-Programm ({HELIOS_CITY}) wird geladen …{banner}</div>);
-  loadHelios()
+if (LIVE) {
+  root.render(<div className="helios-loading">{LIVE_LABEL}: Programm wird geladen …{banner}</div>);
+  loadLive()
     .then(renderApp)
     .catch((e) => {
       root.render(
         <div className="helios-loading">
-          <p>Die Helios-Daten konnten nicht geladen werden ({String(e?.message ?? e)}).</p>
+          <p>Die Daten von {LIVE_LABEL} konnten nicht geladen werden ({String(e?.message ?? e)}).</p>
+          {LSI_TEST && <p>Der LSI-Testserver ist nur aus dem LSI-Netz (Büro oder VPN) erreichbar.</p>}
           <button className="demo-reset" onClick={() => switchData('demo')}>Zurück zu den Demo-Daten</button>
         </div>,
       );

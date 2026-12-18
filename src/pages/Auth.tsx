@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Wordmark } from '../components/Layout';
 import { IconApple, IconChevronRight, IconEye, IconGoogle } from '../components/Icons';
 import { useStore } from '../state/store';
+import { LSI_TEST } from '../data/live';
+import { lsiLogin } from '../data/lsiOrder';
 
 type AuthState = { returnTo?: string; reason?: 'show' | 'cart'; prevTotal?: number } | null;
 
@@ -16,7 +18,8 @@ function useAuthState() {
 }
 
 export function Login() {
-  const { login, continueAsGuest } = useStore();
+  const { login, loginExternal, continueAsGuest } = useStore();
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const returnTo = useReturnTo();
   const st = useAuthState();
@@ -25,9 +28,20 @@ export function Login() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!login(email, password)) {
+    if (LSI_TEST) {
+      // real login on the LSI test server; the token stays in this browser tab
+      setBusy(true);
+      try {
+        const u = await lsiLogin(email.trim(), password);
+        loginExternal({ email: u.email, firstName: u.firstName, lastName: u.lastName });
+      } catch (err) {
+        setError(`Anmeldung fehlgeschlagen: ${(err as Error).message}`);
+        setBusy(false);
+        return;
+      }
+    } else if (!login(email, password)) {
       setError('E-Mail-Adresse oder Passwort ist falsch.');
       return;
     }
@@ -57,7 +71,7 @@ export function Login() {
           <button type="button" className="eye" onClick={() => setShow((s) => !s)} aria-label="Passwort anzeigen"><IconEye /></button>
         </div>
         {error && <div className="err">{error}</div>}
-        <button className="btn blue" type="submit">Anmelden</button>
+        <button className="btn blue" type="submit" disabled={busy}>{busy ? 'Anmelden …' : 'Anmelden'}</button>
         <div className="row">
           <label><input type="checkbox" /> Angemeldet bleiben?</label>
           <span>Passwort vergessen?</span>
@@ -79,7 +93,7 @@ export function Login() {
           Als Gast fortfahren
         </button>
         <p style={{ fontSize: 12, color: '#888', textAlign: 'center', marginTop: 18 }}>
-          Demo-Konto: demo@example.com / demo1234
+          {LSI_TEST ? 'LSI Test: Anmeldung mit einem Konto des LSI-Testservers.' : 'Demo-Konto: demo@example.com / demo1234'}
         </p>
       </form>
       <div className="foot"><span>Datenschutzerklärung</span><span>AGB</span><span>Impressum</span></div>

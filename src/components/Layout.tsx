@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { IconAlarm, IconChevronLeft, IconClose, IconInfo, IconPin, IconSearch, IconUser, IconWarning, IconClock } from './Icons';
 import { useStore } from '../state/store';
 import { BRAND, PUBLIC_DEMO } from '../brand';
-import { HELIOS, HELIOS_CITY } from '../data/helios';
+import { LIVE, LIVE_CITY, LIVE_LABEL, LSI_TEST } from '../data/live';
 
 export function Wordmark({ className = '' }: { className?: string }) {
   return <span className={`wordmark ${className}`}>{BRAND}</span>;
@@ -18,10 +18,19 @@ export function SiteHeader({ cityName, onCityClick }: { cityName: string; onCity
       <div className="notice">
         <div className="wrap inner">
           <IconWarning />
-          {HELIOS ? (
+          {LIVE ? (
             <div>
-              <b>Testmodus: Programm und Saalbelegung live aus der Helios-API ({HELIOS_CITY}), nur Lesen.</b>
-              Preise, Snacks, Gutscheine und Zahlung bleiben simuliert. Es wird nichts bei Helios reserviert oder gebucht.
+              {LSI_TEST ? (
+                <>
+                  <b>Testmodus LSI Test ({LIVE_CITY}): Programm, Saalbelegung, Preise, Warenkorb, Snacks, Login und Gutscheine live vom LSI-Testserver.</b>
+                  Plätze werden auf dem Testserver wirklich reserviert. Die Zahlung bleibt simuliert, danach wird der Warenkorb wieder freigegeben.
+                </>
+              ) : (
+                <>
+                  <b>Testmodus: Programm, Saalbelegung und Ticketpreise live aus der {LIVE_LABEL}-API ({LIVE_CITY}), nur Lesen.</b>
+                  Snacks, Gutscheine und Zahlung bleiben simuliert. Es wird nichts bei {LIVE_LABEL} reserviert oder gebucht.
+                </>
+              )}
             </div>
           ) : (
             <div>

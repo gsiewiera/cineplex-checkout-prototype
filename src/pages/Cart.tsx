@@ -7,6 +7,8 @@ import { MEMBER_TICKET_DISCOUNT, TICKET_LABEL, euro, ticketPrice, useStore, type
 import { useBookingGuard, useSeatInfo } from './guards';
 import { BRAND, PUBLIC_DEMO, TEST_CARD } from '../brand';
 import { fetchCustomerWallet, pointsFor, type CustomerWallet, type Voucher } from '../data/customer';
+import { LSI_TEST } from '../data/live';
+import { applyVoucher, fetchLsiWallet, removeVoucher, useLsiOrder } from '../data/lsiOrder';
 
 export interface PendingPayment {
   method: PaymentMethod;
@@ -38,7 +40,8 @@ export default function Cart() {
   const [busy, setBusy] = useState(false);
   const [wallet, setWallet] = useState<CustomerWallet | null>(null);
   const [walletError, setWalletError] = useState(false);
-  const [chosen, setChosen] = useState<Voucher | null>(null);
+  const [localChosen, setChosen] = useState<Voucher | null>(null);
+  const lsi = useLsiOrder();
   const userEmail = session?.kind === 'user' ? currentUser?.email ?? null : null;
 
   // Vouchers and loyalty status are loaded from the customer account right away.
@@ -46,7 +49,7 @@ export default function Cart() {
     if (!userEmail) return;
     let live = true;
     setWallet(null);
-    fetchCustomerWallet(userEmail).then((w) => live && setWallet(w)).catch(() => live && setWalletError(true));
+    (LSI_TEST ? fetchLsiWallet() : fetchCustomerWallet(userEmail)).then((w) => live && setWallet(w)).catch(() => live && setWalletError(true));
     return () => { live = false; };
   }, [userEmail]);
 
@@ -63,14 +66,39 @@ export default function Cart() {
     email: !emailOk(form.email) ? 'Bitte gib eine gültige E-Mail-Adresse ein.' : '',
     email2: form.email2 !== form.email || !form.email2 ? 'Die E-Mail-Adressen stimmen nicht überein.' : '',
   };
-  const ticketDiscount = chosen ? Math.round(info.ticketsTotal * chosen.ticketDiscount * 100) / 100 : 0;
-  const total = Math.round((info.total - ticketDiscount) * 100) / 100;
-  const earned = wallet ? pointsFor(total, wallet.loyalty.tier) : 0;
+  // LSI Test: the server order is the source of truth (prices, vouchers, fees, points).
+  const lsiOrder = LSI_TEST ? lsi.order : null;
+  const lsiVoucherNo = lsiOrder?.screeningItems.find((x) => x.voucherNumber)?.voucherNumber ?? null;
+  const lsiVoucherItem = lsiOrder?.screeningItems.find((x) => x.voucherNumber);
+  const chosen: Voucher | null = LSI_TEST
+    ? lsiVoucherNo
+      ? wallet?.vouchers.find((v) => v.code === lsiVoucherNo) ?? { id: lsiVoucherNo, code: lsiVoucherNo, title: lsiVoucherItem?.voucherName || lsiVoucherNo, description: '', ticketDiscount: 0, validUntil: '', source: '' }
+      : null
+    : localChosen;
+  const lsiTicketsTotal = lsiOrder ? lsiOrder.screeningItems.reduce((s, x) => s + x.price, 0) : 0;
+  const lsiTicketsFull = lsiOrder ? lsiOrder.screeningItems.reduce((s, x) => s + (x.noDiscountPrice ?? x.price), 0) : 0;
+  const ticketDiscount = LSI_TEST
+    ? Math.max(0, Math.round((lsiTicketsFull - lsiTicketsTotal) * 100) / 100)
+    : chosen ? Math.round(info.ticketsTotal * chosen.ticketDiscount * 100) / 100 : 0;
+  const total = LSI_TEST ? lsiOrder?.valueToPay ?? 0 : Math.round((info.total - ticketDiscount) * 100) / 100;
+  const earned = LSI_TEST ? lsiOrder?.totalEarnedPoints ?? 0 : wallet ? pointsFor(total, wallet.loyalty.tier) : 0;
+  const pickVoucher = (v: Voucher, on: boolean) => {
+    if (!LSI_TEST) return setChosen(on ? null : v);
+    setVoucherMsg('');
+    const run = on ? removeVoucher(show.cinemaId, v.code) : (lsiVoucherNo ? removeVoucher(show.cinemaId, lsiVoucherNo) : Promise.resolve()).then(() => applyVoucher(show.cinemaId, v.code));
+    run.catch((e: Error) => setVoucherMsg(`Testserver: ${e.message}`));
+  };
+  const redeemTyped = () => {
+    if (!LSI_TEST) return setVoucherMsg('Dieser Gutschein ist ungültig oder bereits eingelöst.');
+    applyVoucher(show.cinemaId, voucher.trim())
+      .then(() => setVoucher(''))
+      .catch((e: Error) => setVoucherMsg(`Testserver: ${e.message}`));
+  };
   const customerOk = !isGuest || Object.values(errors).every((e) => !e);
   const cardOk =
     method !== 'kreditkarte' ||
     ((PUBLIC_DEMO ? card.number.replace(/\s/g, '') === TEST_CARD : card.number.replace(/\s/g, '').length >= 15) && card.holder.trim().length > 1 && /^\d{2}\/\d{2}$/.test(card.exp) && /^\d{3,4}$/.test(card.cvc));
-  const canOrder = customerOk && !!method && cardOk && agb && !busy;
+  const canOrder = customerOk && !!method && cardOk && agb && !busy && (!LSI_TEST || (!!lsiOrder && !lsi.busy));
 
   const order = () => {
     if (!canOrder || !method) return;
@@ -118,7 +146,7 @@ export default function Cart() {
                 <span>Gesamtsumme</span>
                 <span>{recalc?.prevTotal !== undefined && recalc.prevTotal !== total && <s>{euro(recalc.prevTotal)}</s>} <b>{euro(total)}</b></span>
               </li>
-              <li><span>Kundenpreis</span><span>−{euro(MEMBER_TICKET_DISCOUNT)} pro Ticket</span></li>
+              <li><span>Kundenpreis</span><span>{LSI_TEST ? 'vom Testserver berechnet' : `−${euro(MEMBER_TICKET_DISCOUNT)} pro Ticket`}</span></li>
               <li>
                 <span>Deine Gutscheine</span>
                 <span>{wallet ? (wallet.vouchers.length ? `${wallet.vouchers.length} verfügbar, unten auswählen` : 'keine verfügbar') : 'werden geladen …'}</span>
@@ -160,7 +188,7 @@ export default function Cart() {
               <button
                 className={`btn-outline ${voucher ? '' : 'grey'}`}
                 disabled={!voucher}
-                onClick={() => setVoucherMsg('Dieser Gutschein ist ungültig oder bereits eingelöst.')}
+                onClick={redeemTyped}
               >
                 Einlösen
               </button>
@@ -182,8 +210,8 @@ export default function Cart() {
                       {wallet.vouchers.map((v) => {
                         const on = chosen?.id === v.id;
                         return (
-                          <button key={v.id} className={`mv-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setChosen(on ? null : v)}>
-                            <span className="mv-pct">−{Math.round(v.ticketDiscount * 100)} %</span>
+                          <button key={v.id} className={`mv-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => pickVoucher(v, on)} disabled={LSI_TEST && lsi.busy}>
+                            <span className="mv-pct">{LSI_TEST ? '%' : `−${Math.round(v.ticketDiscount * 100)} %`}</span>
                             <span className="mv-body">
                               <b>{v.title}</b>
                               <span>{v.description}</span>
@@ -203,7 +231,7 @@ export default function Cart() {
                 <b>{BRAND} PLUS Bonusprogramm{!isGuest && wallet ? ` · Status ${wallet.loyalty.tier.name}` : ''}</b>
                 {!isGuest && wallet ? (
                   <p>
-                    Für diese Buchung erhältst du <b className="pts">+{earned} Punkte</b> ({wallet.loyalty.tier.pointsPerEuro} Punkte pro Euro).
+                    Für diese Buchung erhältst du <b className="pts">+{earned} Punkte</b>{LSI_TEST ? ' (berechnet vom Testserver)' : ` (${wallet.loyalty.tier.pointsPerEuro} Punkte pro Euro)`}.
                     Aktueller Stand: {wallet.loyalty.points} Punkte
                     {wallet.loyalty.nextTier ? `, noch ${Math.max(0, wallet.loyalty.nextTier.minPoints - wallet.loyalty.points - earned)} Punkte bis ${wallet.loyalty.nextTier.name}.` : '.'}
                   </p>
@@ -216,40 +244,85 @@ export default function Cart() {
               <span className="btn-outline">Mehr Infos</span>
             </div>
           </section>
-          <section className="sum-block">
-            <h3><IconTicket size={20} /> Deine Tickets</h3>
-            {(['normal', 'handicap'] as TicketType[]).filter((t) => booking.tickets[t] > 0).map((t) => (
-              <div className="sum-line" key={t}>
-                <span>{booking.tickets[t]}x</span><span>{TICKET_LABEL[t]}</span>
-                <span>
-                  {chosen && <s className="old-price">{euro(ticketPrice(t, info.priceOpts) * booking.tickets[t])}</s>}
-                  {euro(ticketPrice(t, info.priceOpts) * booking.tickets[t] * (chosen ? 1 - chosen.ticketDiscount : 1))}
-                </span>
-                {!isGuest && <span className="detail">Kundenpreis: −{euro(MEMBER_TICKET_DISCOUNT)} pro Ticket</span>}
-                {chosen && <span className="detail voucher-used">Gutschein „{chosen.title}“ in dieser Buchung eingelöst: −{Math.round(chosen.ticketDiscount * 100)} %</span>}
-              </div>
-            ))}
-            <div className="dotted" />
-            {chosen && <div className="subtotal discount">Gutschein-Rabatt <span>−{euro(ticketDiscount)}</span></div>}
-            <div className="subtotal">Summe Tickets <span>{euro(info.ticketsTotal - ticketDiscount)}</span></div>
-          </section>
-          {booking.items.length > 0 && (
+          {LSI_TEST ? (
+            <>
+              <section className="sum-block">
+                <h3><IconTicket size={20} /> Deine Tickets</h3>
+                {!lsiOrder && <div className="mv-note"><IconSpinner size={14} /> Warenkorb wird vom Testserver geladen …</div>}
+                {lsiOrder?.screeningItems.map((x) => (
+                  <div className="sum-line" key={x.id}>
+                    <span>1x</span><span>{x.name ?? 'Ticket'}{x.row ? ` (Reihe ${x.row}, Platz ${x.seat})` : ''}</span>
+                    <span>
+                      {x.noDiscountPrice !== undefined && x.noDiscountPrice > x.price && <s className="old-price">{euro(x.noDiscountPrice)}</s>}
+                      {euro(x.price)}
+                    </span>
+                    {x.voucherNumber && <span className="detail voucher-used">Gutschein „{x.voucherName || x.voucherNumber}“ in dieser Buchung eingelöst</span>}
+                  </div>
+                ))}
+                <div className="dotted" />
+                {ticketDiscount > 0 && <div className="subtotal discount">Rabatt <span>−{euro(ticketDiscount)}</span></div>}
+                <div className="subtotal">Summe Tickets <span>{euro(lsiTicketsTotal)}</span></div>
+              </section>
+              {!!lsiOrder?.fbItems?.length && (
+                <section className="sum-block">
+                  <h3><IconBag size={20} /> Deine Snacks &amp; Getränke</h3>
+                  {lsiOrder.fbItems.map((i) => (
+                    <div className="sum-line" key={i.id}>
+                      <span>{i.quantity}x</span><span>{i.name}</span><span>{euro(i.price * i.quantity)}</span>
+                    </div>
+                  ))}
+                  <div className="dotted" />
+                  <div className="subtotal">Summe Snacks &amp; Getränke <span>{euro(lsiOrder.fbItems.reduce((s, i) => s + i.price * i.quantity, 0))}</span></div>
+                </section>
+              )}
+              {!!lsiOrder?.defaultExtraFees?.length && (
+                <section className="sum-block">
+                  {lsiOrder.defaultExtraFees.map((f, n) => (
+                    <div className="sum-line" key={n}><span /><span>{f.defaultExtraFeeName}</span><span>{euro(f.defaultExtraFeePrice)}</span></div>
+                  ))}
+                </section>
+              )}
+              {lsi.error && <div className="lsi-error">Testserver: {lsi.error}</div>}
+            </>
+          ) : (
+            <>
             <section className="sum-block">
-              <h3><IconBag size={20} /> Deine Snacks &amp; Getränke</h3>
-              {booking.items.map((i) => (
-                <div className="sum-line" key={i.key}>
-                  <span>{i.qty}x</span><span>{i.name}</span><span>{euro(i.unitPrice * i.qty)}</span>
-                  {i.detail && <span className="detail">{i.detail}</span>}
+              <h3><IconTicket size={20} /> Deine Tickets</h3>
+              {(['normal', 'handicap'] as TicketType[]).filter((t) => booking.tickets[t] > 0).map((t) => (
+                <div className="sum-line" key={t}>
+                  <span>{booking.tickets[t]}x</span><span>{TICKET_LABEL[t]}</span>
+                  <span>
+                    {chosen && <s className="old-price">{euro(ticketPrice(t, info.priceOpts) * booking.tickets[t])}</s>}
+                    {euro(ticketPrice(t, info.priceOpts) * booking.tickets[t] * (chosen ? 1 - chosen.ticketDiscount : 1))}
+                  </span>
+                  {!isGuest && <span className="detail">Kundenpreis: −{euro(MEMBER_TICKET_DISCOUNT)} pro Ticket</span>}
+                  {chosen && <span className="detail voucher-used">Gutschein „{chosen.title}“ in dieser Buchung eingelöst: −{Math.round(chosen.ticketDiscount * 100)} %</span>}
                 </div>
               ))}
               <div className="dotted" />
-              <div className="subtotal">Summe Snacks &amp; Getränke <span>{euro(info.itemsTotal)}</span></div>
+              {chosen && <div className="subtotal discount">Gutschein-Rabatt <span>−{euro(ticketDiscount)}</span></div>}
+              <div className="subtotal">Summe Tickets <span>{euro(info.ticketsTotal - ticketDiscount)}</span></div>
             </section>
+            {booking.items.length > 0 && (
+              <section className="sum-block">
+                <h3><IconBag size={20} /> Deine Snacks &amp; Getränke</h3>
+                {booking.items.map((i) => (
+                  <div className="sum-line" key={i.key}>
+                    <span>{i.qty}x</span><span>{i.name}</span><span>{euro(i.unitPrice * i.qty)}</span>
+                    {i.detail && <span className="detail">{i.detail}</span>}
+                  </div>
+                ))}
+                <div className="dotted" />
+                <div className="subtotal">Summe Snacks &amp; Getränke <span>{euro(info.itemsTotal)}</span></div>
+              </section>
+            )}
+            </>
           )}
           <div className="grand">
             <div><b>Gesamtsumme</b><small>inkl. gesetzlicher Mehrwertsteuer</small></div>
             <b>{euro(total)}</b>
           </div>
+          {LSI_TEST && <div className="mv-note">Summe vom LSI-Testserver (Bestellung {lsiOrder?.orderNumber ?? lsiOrder?.id.slice(0, 8) ?? '–'}). Es findet keine echte Zahlung statt.</div>}
         </div>
 
         <aside className="panel checkout">

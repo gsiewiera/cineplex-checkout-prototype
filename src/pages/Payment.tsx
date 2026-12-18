@@ -6,6 +6,8 @@ import { euro, ticketPrice, useStore, type TicketType } from '../state/store';
 import { useBookingGuard, useSeatInfo } from './guards';
 import type { PendingPayment } from './Cart';
 import { redeemVoucher } from '../data/customer';
+import { LSI_TEST } from '../data/live';
+import { deleteOrder } from '../data/lsiOrder';
 
 const METHOD_LABEL = { wero: 'Wero', kreditkarte: 'Kreditkarte (3-D Secure)', paypal: 'PayPal' } as const;
 
@@ -39,7 +41,9 @@ export default function Payment() {
         voucher: pending.voucher ?? null,
         loyalty: pending.loyalty ?? null,
       });
-      if (!pending.customer.guest) void redeemVoucher(pending.customer.email, pending.voucher?.id ?? null, pending.loyalty?.earned ?? 0);
+      // LSI Test: no payment is ever started on the server; the basket is deleted (seats released).
+      if (LSI_TEST) void deleteOrder();
+      else if (!pending.customer.guest) void redeemVoucher(pending.customer.email, pending.voucher?.id ?? null, pending.loyalty?.earned ?? 0);
       sessionStorage.removeItem('pending-payment');
       // After payment the user is redirected to "My Account" (as on the live system).
       navigate(`/my-account?order=${order.id}`, { replace: true });
@@ -49,7 +53,7 @@ export default function Payment() {
   return (
     <div className="psp">
       <div className="box">
-        <div className="mock">Simulation – es findet keine echte Zahlung statt.</div>
+        <div className="mock">Simulation – es findet keine echte Zahlung statt.{LSI_TEST ? ' Die Testbestellung wird danach auf dem LSI-Testserver gelöscht.' : ''}</div>
         <h2>{METHOD_LABEL[pending.method]}</h2>
         <div style={{ color: '#6b7280', fontSize: 14 }}>Zahlung an Kino Buchung · {film.title}</div>
         <div className="amt">{euro(pending.total ?? info.total)}</div>

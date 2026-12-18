@@ -99,5 +99,19 @@ nowa suma (przykładowy Kundenpreis −1,00 € za bilet, `MEMBER_TICKET_DISCOUN
 
 Na żółtym pasku jest przełącznik „Daten: Demo / Helios live (nur Lesen)” (lokalnie: `?daten=helios` / `?daten=demo`).
 W trybie Helios program (kina w Białymstoku, filmy, seanse na 7 dni), układy sal i zajętość miejsc
-(odświeżana co 30 s) przychodzą z publicznych GET-ów restapi.helios.pl (`src/data/helios.ts`). Nic nie jest wysyłane do Helios.
+(odświeżana co 30 s) przychodzą z publicznych GET-ów restapi.helios.pl (`src/data/live.ts`). Nic nie jest wysyłane do Helios.
 Ceny, bar, vouchery i płatność zostają symulowane. Stan sprzed tej zmiany: gałąź `demo-before-helios`.
+
+## Tryb „LSI Test (live)” – serwer testowy LSI (Positive Cinema API)
+
+Trzeci przycisk na żółtym pasku (lokalnie `?daten=lsitest`). Działa tylko z sieci LSI (biuro/VPN), bo
+serwer `bluecinemastesttrunkapi.dpocinema2.lsisoftware.pl` nie jest dostępny z internetu.
+
+- Program, sale, zajętość i ceny z serwera testowego (pierwsze 6 kin, 7 dni).
+- Koszyk jest prawdziwy: wybór miejsc = `POST order` + `PATCH screeningitem` (miejsca blokowane na serwerze, 30 min).
+- Bar = menu z `GET /cinema/{id}/fb`, pozycje dodawane do zamówienia na serwerze.
+- Logowanie = `POST /user/login` (token tylko w tej karcie), vouchery i karta z `GET /user/accountItems`,
+  voucher = `PUT order/{id}/voucher`; suma, opłaty i punkty liczy serwer.
+- Płatność dalej udawana: żadne wywołanie płatności nie jest wykonywane; po „Zahlung bestätigen”,
+  „Neue Sitzung” lub zmianie trybu zamówienie jest usuwane (`DELETE`), więc miejsca wracają do sprzedaży.
+- Test lokalny na atrapie API: `?daten=lsitest&lsiapi=http://localhost:4300/api`.

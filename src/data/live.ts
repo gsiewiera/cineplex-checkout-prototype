@@ -1,30 +1,49 @@
-// Trial data source: live, read-only data from the Helios REST API (restapi.helios.pl).
+// Live data sources built on the LSI Positive Cinema REST API (the same API family serves
+// Helios and LSI's own test server).
 //
-// Only public GET endpoints are used: cinemas, movies, screenings, auditorium layouts and the
-// seat occupancy of a screening. Nothing is ever written to Helios: seat reservation, prices,
-// snacks, vouchers and payment stay simulated in the prototype.
+// - 'helios': restapi.helios.pl, read-only (cinemas, movies, screenings, auditoriums,
+//   occupancy, ticket prices). Nothing is ever written to Helios.
+// - 'lsitest': LSI test server (only reachable from the LSI network). Same reads, plus a real
+//   basket (seat lock, F&B, vouchers) and customer login, see lsiOrder.ts. Payment stays simulated.
 //
-// The mode is switched on the yellow prototype bar (or with ?daten=helios / ?daten=demo) and
-// is kept in localStorage. In demo mode this file is not used at all.
+// The mode is switched on the yellow prototype bar (or with ?daten=helios|lsitest|demo) and is
+// kept in localStorage. In demo mode none of this is used.
 import { auditoriums, cinemas, cities, films, isoDate, showtimes, today, type Film, type Showtime } from './catalog';
 import type { Seat, SeatPlan } from './seatplan';
+import { lsiOrderState } from './lsiOrder';
 
-const API = 'https://restapi.helios.pl/api';
 const MODE_KEY = 'kino-datasource';
-/** City shown in Helios mode (it has several Helios cinemas). */
-export const HELIOS_CITY = 'Białystok';
 const DAYS = 7;
 
-export type DataSource = 'demo' | 'helios';
+export type DataSource = 'demo' | 'helios' | 'lsitest';
+
+const SOURCES = {
+  helios: { api: 'https://restapi.helios.pl/api', city: 'Białystok' as string | null, label: 'Helios', currency: 'zł' },
+  // ?lsiapi=<url> overrides the test server URL (used for local tests against a mock)
+  lsitest: { api: 'https://bluecinemastesttrunkapi.dpocinema2.lsisoftware.pl/api', city: null as string | null, label: 'LSI Test', currency: '€' },
+};
 
 export function readDataSource(): DataSource {
-  const p = new URLSearchParams(window.location.search).get('daten');
-  if (p === 'helios' || p === 'demo') localStorage.setItem(MODE_KEY, p);
-  return localStorage.getItem(MODE_KEY) === 'helios' ? 'helios' : 'demo';
+  const q = new URLSearchParams(window.location.search);
+  const p = q.get('daten');
+  if (p === 'helios' || p === 'lsitest' || p === 'demo') localStorage.setItem(MODE_KEY, p);
+  const api = q.get('lsiapi');
+  if (api) localStorage.setItem('kino-lsiapi', api);
+  const m = localStorage.getItem(MODE_KEY);
+  return m === 'helios' || m === 'lsitest' ? m : 'demo';
 }
 
 export const DATA_SOURCE: DataSource = readDataSource();
-export const HELIOS = DATA_SOURCE === 'helios';
+/** Programme, auditoriums, occupancy and prices come from an API. */
+export const LIVE = DATA_SOURCE !== 'demo';
+/** Real basket and customer account on the LSI test server. */
+export const LSI_TEST = DATA_SOURCE === 'lsitest';
+const SRC = DATA_SOURCE === 'demo' ? null : SOURCES[DATA_SOURCE];
+export const API = DATA_SOURCE === 'lsitest' ? localStorage.getItem('kino-lsiapi') || SOURCES.lsitest.api : SRC?.api ?? '';
+export const LIVE_LABEL = SRC?.label ?? '';
+export const LIVE_CURRENCY = SRC?.currency ?? '€';
+/** City label of the live programme (set when the data is loaded). */
+export let LIVE_CITY = SRC?.city ?? '';
 
 export function setDataSource(mode: DataSource) {
   localStorage.setItem(MODE_KEY, mode);
@@ -64,9 +83,9 @@ export interface HScreen {
 }
 interface HOccupancy { occupiedSeats: string[]; lockGroups: { lockedSeats: string[] }[] }
 
-async function get<T>(path: string): Promise<T> {
+export async function get<T>(path: string): Promise<T> {
   const r = await fetch(`${API}${path}`, { headers: { Accept: 'application/json' } });
-  if (!r.ok) throw new Error(`Helios ${r.status} ${path}`);
+  if (!r.ok) throw new Error(`${LIVE_LABEL} ${r.status} ${path}`);
   return (await r.json()) as T;
 }
 
@@ -118,10 +137,11 @@ function toShowtime(s: HScreening): Showtime {
   };
 }
 
-/** Loads the Helios programme of HELIOS_CITY and replaces the demo catalogue in place. */
-export async function loadHelios(): Promise<void> {
+/** Loads the live programme and replaces the demo catalogue in place. */
+export async function loadLive(): Promise<void> {
   const allCinemas = await get<HCinema[]>('/cinema');
-  const cins = allCinemas.filter((c) => c.city === HELIOS_CITY);
+  const cins = SRC?.city ? allCinemas.filter((c) => c.city === SRC.city) : allCinemas.slice(0, 6);
+  if (!SRC?.city) LIVE_CITY = [...new Set(cins.map((c) => c.city).filter(Boolean))].join(', ') || LIVE_LABEL;
   if (cins.length === 0) throw new Error('Keine Kinos gefunden');
   const start = today();
   const end = new Date(start);
@@ -153,12 +173,12 @@ export async function loadHelios(): Promise<void> {
 
   perCinema.forEach((x) => x.screens.forEach((s) => screens.set(s.id, s)));
 
-  cities.splice(0, cities.length, { slug: 'aachen', name: HELIOS_CITY });
-  cinemas.splice(0, cinemas.length, ...cins.map((c) => ({ id: c.id, city: 'aachen', name: `Helios ${c.name}`, shortName: c.name })));
+  cities.splice(0, cities.length, { slug: 'aachen', name: LIVE_CITY });
+  cinemas.splice(0, cinemas.length, ...cins.map((c) => ({ id: c.id, city: 'aachen', name: DATA_SOURCE === 'helios' ? `Helios ${c.name}` : c.name, shortName: c.name })));
   auditoriums.splice(
     0,
     auditoriums.length,
-    ...perCinema.flatMap((x) => x.screens.map((s) => ({ id: s.id, cinemaId: x.cinema.id, name: s.name, layout: 'helios' as const }))),
+    ...perCinema.flatMap((x) => x.screens.map((s) => ({ id: s.id, cinemaId: x.cinema.id, name: s.name, layout: 'live' as const }))),
   );
   films.splice(0, films.length, ...usedMovies.map(toFilm));
   showtimes.splice(
@@ -182,10 +202,12 @@ export function hasOccupancy(screeningId: string) {
 }
 
 /** Seat plan of a Helios auditorium with the live occupancy of the screening. */
-export function buildHeliosPlan(show: Showtime, extraOccupied: string[]): SeatPlan {
+export function buildLivePlan(show: Showtime, extraOccupied: string[]): SeatPlan {
   const screen = screens.get(show.auditoriumId);
   if (!screen) return { rows: 0, cols: 0, seats: [] };
   const occ = occupancy.get(show.id) ?? new Set<string>();
+  // seats locked in our own LSI Test basket are not "taken" for us
+  const own = new Set(LSI_TEST ? lsiOrderState().order?.screeningItems.filter((x) => !x.screeningId || x.screeningId === show.id).map((x) => x.seatId) ?? [] : []);
   const rowIndex = new Map([...screen.rows].sort((a, b) => a.coordinate - b.coordinate).map((r, i) => [r.id, i + 1]));
   const colCoord = new Map(screen.cols.map((c) => [c.id, c.coordinate]));
   const couch = new Set(screen.groups.filter((g) => g.type === 'couch').flatMap((g) => g.seatIds));
@@ -200,7 +222,7 @@ export function buildHeliosPlan(show: Showtime, extraOccupied: string[]): SeatPl
       col: colCoord.get(s.colId) ?? 0,
       area: couch.has(s.id) ? 'loge' : 'parkett',
       wheelchair: s.wheelchairSeat,
-      occupied: occ.has(s.id) || extraOccupied.includes(s.id),
+      occupied: (occ.has(s.id) && !own.has(s.id)) || extraOccupied.includes(s.id),
     }));
   return {
     rows: screen.rows.length,
@@ -224,7 +246,7 @@ export function hasTickets(screeningId: string) {
 }
 
 /** 'normal' = first (standard) ticket, 'handicap' = cheapest reduced ticket, if any. */
-export function heliosTicket(screeningId: string, type: 'normal' | 'handicap'): HTicket | null {
+export function liveTicket(screeningId: string, type: 'normal' | 'handicap'): HTicket | null {
   const list = tickets.get(screeningId);
   if (!list?.length) return null;
   if (type === 'normal') return list[0];
