@@ -37,8 +37,17 @@ export interface LsiOrder {
   fbItems: LsiFbItem[];
   defaultExtraFees?: { defaultExtraFeeName: string; defaultExtraFeePrice: number }[];
 }
-export interface LsiArticle { id: string; groupId: string; name: string; price: number; description?: string; graphics?: string[] }
-export interface LsiFbMenu { groupList: { id: string; name: string }[]; articleList: LsiArticle[] }
+export interface LsiModifier {
+  id: string; name: string; isRequired?: boolean; multiChoice?: boolean; multiChoiceMin?: number; multiChoiceMax?: number;
+  itemList: { id: string; name: string; price?: number }[];
+}
+export interface LsiArticle {
+  id: string; groupId: string; name: string; price: number; description?: string; graphics?: string[]; isLocked?: boolean;
+  comboMinPrice?: number; subArticleList?: { id: string; name: string; price?: number }[]; modifierList?: LsiModifier[];
+}
+export interface LsiFbMenu { groupList: { id: string; name: string; parentGroupId?: string | null }[]; articleList: LsiArticle[] }
+/** Choice for an article with a combo or modifiers (sizes, flavours, extras). */
+export interface FbChoice { subArticleIds: string[]; modifierItemIds: string[] }
 interface LsiTicket { id: string; name: string; price: number; priceWithMandatoryExtraFees: number; seatId: string }
 
 // ----- tiny store so React components can follow the server order -------------------------
@@ -130,14 +139,18 @@ export function syncSeats(cinemaId: string, screeningId: string, seatIds: string
   });
 }
 
-export function addFb(cinemaId: string, articleId: string) {
+export function addFb(cinemaId: string, articleId: string, choice?: FbChoice) {
   return run(async () => {
     const order = await ensureOrder(cinemaId);
-    const existing = order.fbItems?.find((i) => i.articleId === articleId);
+    // plain articles are merged into one line; combos/modifiers always get their own line
+    const existing = choice ? undefined : order.fbItems?.find((i) => i.articleId === articleId);
+    const body: Record<string, unknown> = { articleId, quantity: 1 };
+    if (choice?.subArticleIds.length) body.subArticleList = choice.subArticleIds.map((id) => ({ articleId: id }));
+    if (choice?.modifierItemIds.length) body.modifierItemList = choice.modifierItemIds.map((id) => ({ modifierItemId: id }));
     const updated = existing
       ? await api<LsiOrder>('PATCH', `/cinema/${cinemaId}/order/${order.id}/fbitem/${existing.id}/quantity`, { quantity: existing.quantity + 1 })
-      : await api<LsiOrder>('POST', `/cinema/${cinemaId}/order/${order.id}/fbitem`, { articleId, quantity: 1 });
-    set({ order: updated });
+      : await api<LsiOrder>('POST', `/cinema/${cinemaId}/order/${order.id}/fbitem`, body);
+    set({ order: updated?.id ? updated : await api<LsiOrder>('GET', `/cinema/${cinemaId}/order/${order.id}`) });
   });
 }
 
